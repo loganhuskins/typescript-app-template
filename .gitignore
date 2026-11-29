@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+
+# Feature worktrees (see AGENTS.md#worktrees)
+.claude/worktrees/

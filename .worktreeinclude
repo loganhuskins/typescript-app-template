@@ -1,0 +1,4 @@
+# Gitignored files copied from the main checkout into each new worktree.
+# Claude Code reads this natively; scripts/worktree-new does the same for everyone else.
+.env
+.env.local
