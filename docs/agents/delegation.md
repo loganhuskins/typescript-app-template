@@ -1,26 +1,15 @@
-# Delegation: parallel worktree agents
+# Delegation
 
-The **orchestrator** runs from the main checkout and coordinates; **workers** write the code, one issue each, each in its own worktree.
+Build a spec's tickets with `/implement-spec`, and a single issue with `/implement`. This doc covers only what `/implement-spec` leaves to the repo; where the two disagree, the skill wins.
 
-## 1. Pick the frontier
+## Worktrees and branches
 
-List open issues labelled `ready-for-agent` with no open blocker and no assignee (see `docs/agents/issue-tracker.md` for the queries). Drop any whose scope overlaps another picked issue's files: sequence those with a blocking link instead of running them side by side.
+Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code puts their worktrees under `.claude/worktrees/` and copies the files listed in `.worktreeinclude`. Each implementer pushes its work to a branch named `<issue>-<slug>`.
 
-Done when you hold a list of independent issue numbers.
+## Pushing
 
-## 2. Dispatch
+Each implementer pushes its branch (`git push -u origin HEAD:<issue>-<slug>`) before reporting done, and the merger pushes the integration branch after every merge. Pushing is the worker's real deliverable: Claude Code sweeps away subagent worktrees, so unpushed work is lost.
 
-For each issue, claim it (`gh issue edit <n> --add-assignee @me`), then start one worker:
+## Closing work
 
-- **Claude Code**: an Agent call with `isolation: "worktree"`, run in the background, all workers sent in one message.
-- **Codex or any other tool**: create the worktree with `scripts/worktree-new <n> <slug>` and start a separate agent session in that path.
-
-Give each worker this brief, filled in:
-
-> Implement issue #<n>. Read it with `gh issue view <n> --comments`. You are in your own worktree; stay inside it. Install dependencies if `node_modules` is missing. Run the repo's lint, typecheck and tests until green. Commit, push with `git push -u origin HEAD:<n>-<slug>`, and open a PR whose body says `Closes #<n>`. Report the PR URL, or the reason you stopped.
-
-Pushing is the worker's real deliverable: Claude Code sweeps away subagent worktrees, so unpushed work is lost.
-
-## 3. Collect
-
-Done when every dispatched issue has a PR URL or a reported blocker. For each blocker, comment on the issue, unassign it, and relabel it `needs-info` or `ready-for-human`. Report the PR list to the user.
+This repo closes work through PRs, so always open the draft PR from the integration branch (step 3 of `/implement-spec`). Its body says `Closes #<n>` for the spec and every ticket, so merging it closes them all.
