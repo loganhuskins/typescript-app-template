@@ -21,7 +21,7 @@ Implementers are Agent calls with `isolation: "worktree"`, run in the background
 
 ## Pushing
 
-Each implementer pushes its branch (`git push -u origin HEAD:<issue>-<slug>`) before reporting done, and the merger pushes the integration branch after every merge. Pushing is the worker's real deliverable: Claude Code sweeps away subagent worktrees, so unpushed work is lost.
+Each implementer pushes its branch (`git push -u origin HEAD:<issue>-<slug>`) before reporting done, and the merger pushes the integration branch after every merge. Pushing is the worker's real deliverable. Claude Code automatically removes a subagent's worktree only when it has no changes; a worktree with commits is kept, but only on this machine, and `/implement-spec` deletes every implementer worktree in its cleanup step. The pushed branch is the copy that survives.
 
 ## Closing work
 
