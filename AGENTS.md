@@ -19,7 +19,6 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 - `pnpm check` while working: format check, lint, typecheck, unit tests.
 - `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
-- Scripts whose implementation is still to come fail loudly, naming the ticket that adds them.
 - `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
 - Fallow (`pnpm fallow`, part of `check:full`): run it after adding, moving or deleting files or exports to catch dead code, duplication and complexity; fix findings instead of ignoring them. ast-grep (`pnpm ast-grep`): use it for structural search and codebase-wide rewrites instead of regex. Both are described in `docs/development/analysis.md`.
 - Integration tests are `*.integration.test.ts` (own config, `pnpm test:integration`); e2e specs live in `e2e/`.
@@ -79,6 +78,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 - `docs/development/docker.md`: the production image, `compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, releasing to GHCR (`.github/workflows/release.yml`, tag `v*`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows). Image contents: `Dockerfile` and `.dockerignore`; run the e2e suite against it with `E2E_BASE_URL`.
 - `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
+- `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.
 - `docs/adr/`: architecture decisions.
 
 <!-- BEGIN:nextjs-agent-rules -->
