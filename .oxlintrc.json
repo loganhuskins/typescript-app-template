@@ -37,5 +37,12 @@
     "typescript/no-deprecated": "error",
     "import/no-unassigned-import": "off",
     "unicorn/no-unnecessary-await": "off"
-  }
+  },
+  "overrides": [
+    {
+      // Next.js requires Server Actions to be async even when they never await.
+      "files": ["**/actions.ts"],
+      "rules": { "typescript/require-await": "off" }
+    }
+  ]
 }
