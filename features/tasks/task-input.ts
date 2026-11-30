@@ -21,7 +21,7 @@ export type TaskInput = { title: string; notes?: string };
 
 export type FieldErrors = Partial<Record<"title" | "notes", string>>;
 
-export type ParseTaskInputResult =
+type ParseTaskInputResult =
   | { ok: true; input: TaskInput }
   | { ok: false; fieldErrors: FieldErrors };
 

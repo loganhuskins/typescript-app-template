@@ -20,7 +20,8 @@
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio",
     "health": "node --env-file-if-exists=.env.local scripts/health.ts",
-    "fallow": "node scripts/not-implemented.ts fallow 9",
+    "fallow": "fallow",
+    "ast-grep": "ast-grep",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit",
     "check:full": "pnpm check && pnpm test:integration && pnpm test:e2e && pnpm build && pnpm fallow",
     "init:project": "node scripts/not-implemented.ts init:project 12"

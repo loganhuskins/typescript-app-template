@@ -51,6 +51,6 @@ Environment variables are parsed once by `lib/env.ts` with Zod; `.env.example` d
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: frozen-lockfile install, format check, lint, typecheck, unit, integration and e2e tests, and the build, plus a separate job that builds the Docker image.
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: frozen-lockfile install, format check, lint, typecheck, unit, integration and e2e tests, the build and Fallow (`pnpm fallow`; see `docs/development/analysis.md`, which also covers ast-grep), plus a separate job that builds the Docker image.
 
 Agents and contributors: read `AGENTS.md`.

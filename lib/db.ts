@@ -9,7 +9,7 @@ export type DatabaseConnection = {
   db: ReturnType<typeof drizzle>;
 };
 
-export type DatabaseCheck = { ok: true } | { ok: false; error: string };
+type DatabaseCheck = { ok: true } | { ok: false; error: string };
 
 const BUSY_TIMEOUT_MS = 5000;
 
