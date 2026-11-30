@@ -76,7 +76,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 
 ## More detail
 
-- `docs/development/docker.md`: the production image, `compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets. Image contents: `Dockerfile` and `.dockerignore`; run the e2e suite against it with `E2E_BASE_URL`.
+- `docs/development/docker.md`: the production image, `compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, releasing to GHCR (`.github/workflows/release.yml`, tag `v*`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows). Image contents: `Dockerfile` and `.dockerignore`; run the e2e suite against it with `E2E_BASE_URL`.
 - `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/adr/`: architecture decisions.
