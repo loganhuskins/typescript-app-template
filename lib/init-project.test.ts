@@ -59,7 +59,7 @@ describe("init:project", () => {
     (name) => {
       const result = run(name);
       expect(result.status).toBe(1);
-      expect(result.err).toContain("Invalid project name");
+      expect(result.err).toContain("Invalid App name");
       expect(read("README.md")).toBe(files["README.md"]);
     },
   );

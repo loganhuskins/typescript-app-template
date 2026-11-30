@@ -4,7 +4,7 @@ The production image is built by `Dockerfile` (multi-stage, `node:26-slim`, Next
 
 ## What the image holds
 
-- Next.js standalone server (`server.js`, `.next/static`), production `node_modules`, `drizzle/` migrations, and `lib/` plus `scripts/migrate.ts` for the migrate step. No `.env` files, credentials, test data or dev dependencies (`.dockerignore` keeps them out of the build context).
+- Next.js standalone server (`server.js`, `.next/static`) with its own traced dependencies, `drizzle/` migrations, and for the migrate step only `scripts/migrate.ts`, `scripts/load-config.ts`, `lib/db.ts`, `lib/env.ts`, `lib/error-message.ts` and the packages they need: `drizzle-orm`, `better-sqlite3`, `zod` and their dependencies (the `migrate-deps` stage in `Dockerfile` picks them out of a production install). No test files, `.env` files, credentials, test data or dev dependencies (`.dockerignore` keeps them out of the build context). This halves the image (about 1.0 GB to 0.5 GB). If `scripts/migrate.ts` or those `lib/` files import something new, add the file to the `COPY` line and the package to `ROOTS` in `Dockerfile`; `pnpm check:container` fails if you forget.
 - Runs as the non-root `node` user. `/data` is owned by that user and is the volume mount point.
 - `HEALTHCHECK` calls `GET /api/health` on the container's `PORT`.
 - Configuration comes only from env: `NODE_ENV=production`, `PORT` (default 3000) and `DATABASE_PATH` (default `/data/app.db`). Override them at run time.
@@ -20,11 +20,26 @@ docker compose down --volumes     # stop and delete the data
 - `migrate` is a one-off service using the same image (`node scripts/migrate.ts`). `app` starts only after it exits successfully (`service_completed_successfully`), so the App never runs on an unmigrated database. Migrations are idempotent, so re-running them against an existing volume is safe.
 - `app` has `init: true` so SIGTERM reaches Node. Next.js exits 143 on SIGTERM after closing its server; `docker compose stop` takes well under a second.
 - Set `PORT` to use another host and container port, e.g. `PORT=3100 docker compose up`.
-- Run the e2e suite against the container, changing only the base URL: `E2E_BASE_URL=http://localhost:3000 pnpm test:e2e`. The suite does not reset data, and the desktop empty-state test assumes a fresh volume: run `docker compose down --volumes` first.
+
+## Check the container
+
+```sh
+pnpm check:container      # scripts/check-container.sh; needs Docker, curl and the Playwright browser
+```
+
+The script runs the deployment shape end to end, in its own compose project (`app-container-check`, its own image tag, volume and a free port) that it removes on exit:
+
+1. `docker compose up --build --wait` on a fresh volume: migrate runs, the App starts and reports healthy.
+2. The e2e suite against it: `E2E_BASE_URL=<url> E2E_RESET_DATA=1 pnpm test:e2e`.
+3. Inserts a marker Task, recreates the containers keeping the volume (migrate runs again on the persisted data), and asserts the marker is still listed.
+
+To run the suite against a container you started yourself, set only the base URL: `E2E_BASE_URL=http://localhost:3000 pnpm test:e2e`. The suite creates its own Tasks and works with any existing data. Its empty-state check needs an empty list, so it deletes every Task only when `E2E_RESET_DATA=1` is set; otherwise it skips itself when Tasks exist. Set that only for data you can lose. The suite's own server (no `E2E_BASE_URL`) sets it automatically, because its database is thrown away each run. That is how the empty state is checked at both the desktop and the mobile viewport.
+
+The check is not in CI. The `docker` job only builds the image, with no Node, pnpm or Playwright set up; adding the check would mean installing dependencies and a browser there too, roughly doubling that job, for a path the release workflow's image already shares. Run it locally before changing the `Dockerfile`, `compose.yaml` or `scripts/migrate.ts`.
 
 ## Release the image
 
-Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. `v0.1.0` yields `0.1.0`, `0.1`, `0` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
+Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. The tag rules are listed explicitly in the workflow, with `flavor: latest=false`, because `docker/metadata-action`'s defaults on a tag push produce the raw ref (`v1.2.3`) and `latest`, and none of the `1.2`, `1` or `sha-` tags; the explicit list is what yields exactly the four tags. `v0.1.0` yields `0.1.0`, `0.1`, `0` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
 
 The package is created private and linked to the repository, so it inherits the repository's access. Never make it public. Pulling it needs a login: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin` with a token that has `read:packages`.
 

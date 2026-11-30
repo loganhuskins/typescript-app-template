@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { parseEnv } from "./env";
+import { formatEnvErrors, loadConfig, parseEnv } from "./env";
+
+describe("formatEnvErrors", () => {
+  it("lists one bad variable per line under a heading", () => {
+    expect(formatEnvErrors(["PORT: bad", "DATABASE_PATH: missing"])).toBe(
+      "Invalid environment:\n  - PORT: bad\n  - DATABASE_PATH: missing",
+    );
+  });
+});
+
+describe("loadConfig", () => {
+  it("returns the config for a valid env", () => {
+    expect(loadConfig({ DATABASE_PATH: "/tmp/x.db" })).toEqual({
+      ok: true,
+      config: { databasePath: "/tmp/x.db", port: 3000, e2ePort: 3100 },
+    });
+  });
+
+  it("returns the formatted problem instead of throwing for an invalid env", () => {
+    const result = loadConfig({ NODE_ENV: "production" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("DATABASE_PATH");
+  });
+});
 
 describe("parseEnv in development", () => {
   it("needs no variables and falls back to defaults", () => {

@@ -1,17 +1,36 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Tasks share one database, so the suite runs serially: the desktop project first (on a fresh
-// database), then the mobile project.
+// Tasks share one database, so the suite runs serially.
 test.describe.configure({ mode: "serial" });
 
-test("shows the empty state before any Task exists", async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop",
-    "The empty state is only observable on the fresh database the desktop project starts with.",
-  );
+const tasksList = (page: Page) => page.getByRole("list", { name: "Tasks" });
+const emptyState = (page: Page) => page.getByText("No tasks yet");
+
+// Deleting every Task is how this check gets an empty list at each viewport, whatever the
+// database held. It is destructive, so it only runs when E2E_RESET_DATA=1: playwright.config.ts
+// sets that for the suite's own throwaway database, and scripts/check-container.sh for its
+// disposable volume. Against any other App it skips rather than delete someone's data.
+async function clearTasks(page: Page) {
+  const deleteButtons = page.getByRole("button", { name: /^Delete/ });
+  for (let remaining = await deleteButtons.count(); remaining > 0; remaining -= 1) {
+    await deleteButtons.first().click();
+    await expect(deleteButtons).toHaveCount(remaining - 1);
+  }
+}
+
+test("shows the empty state when no Task exists", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
-  await expect(page.getByText("No tasks yet")).toBeVisible();
+  // Wait for the streamed Task list before deciding whether it is empty.
+  await expect(tasksList(page).or(emptyState(page))).toBeVisible();
+  if (await tasksList(page).isVisible()) {
+    test.skip(
+      process.env["E2E_RESET_DATA"] !== "1",
+      "The App already holds Tasks. Set E2E_RESET_DATA=1 to let the suite delete them.",
+    );
+    await clearTasks(page);
+  }
+  await expect(emptyState(page)).toBeVisible();
 });
 
 test("creates a Task and still shows it after a reload", async ({ page }, testInfo) => {

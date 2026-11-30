@@ -1,13 +1,5 @@
 import { z } from "zod";
 
-type Config = {
-  databasePath: string;
-  port: number;
-  e2ePort: number;
-};
-
-type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string[] };
-
 const DEV_DATABASE_PATH = "./data/dev.db";
 
 const portSchema = (defaultPort: number) =>
@@ -18,15 +10,31 @@ const baseShape = {
   E2E_PORT: portSchema(3100),
 };
 
-const developmentSchema = z.object({
-  ...baseShape,
-  DATABASE_PATH: z.string().min(1).default(DEV_DATABASE_PATH),
+/** Env variable names to the camelCase config the rest of the App reads. */
+const toConfig = (env: { DATABASE_PATH: string; PORT: number; E2E_PORT: number }) => ({
+  databasePath: env.DATABASE_PATH,
+  port: env.PORT,
+  e2ePort: env.E2E_PORT,
 });
 
-const productionSchema = z.object({
-  ...baseShape,
-  DATABASE_PATH: z.string().min(1),
-});
+const developmentSchema = z
+  .object({
+    ...baseShape,
+    DATABASE_PATH: z.string().min(1).default(DEV_DATABASE_PATH),
+  })
+  .transform(toConfig);
+
+const productionSchema = z
+  .object({
+    ...baseShape,
+    DATABASE_PATH: z.string().min(1),
+  })
+  .transform(toConfig);
+
+/** The validated settings, derived from the schema so the two cannot drift. */
+type Config = z.output<typeof developmentSchema>;
+
+type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string[] };
 
 /**
  * Parse an env object into a typed config. Pure: pass `process.env` at the edge.
@@ -44,25 +52,33 @@ export function parseEnv(env: Record<string, string | undefined>): ParseEnvResul
       ),
     };
   }
-  return {
-    ok: true,
-    config: {
-      databasePath: parsed.data.DATABASE_PATH,
-      port: parsed.data.PORT,
-      e2ePort: parsed.data.E2E_PORT,
-    },
-  };
+  return { ok: true, config: parsed.data };
+}
+
+/** The message that names every bad variable, one per line. */
+export function formatEnvErrors(errors: string[]): string {
+  return `Invalid environment:\n${errors.map((error) => `  - ${error}`).join("\n")}`;
+}
+
+type LoadConfigResult = { ok: true; config: Config } | { ok: false; error: string };
+
+/** Parse an env object and report a bad one as a formatted message, not a throw. */
+export function loadConfig(env: Record<string, string | undefined>): LoadConfigResult {
+  const result = parseEnv(env);
+  return result.ok ? result : { ok: false, error: formatEnvErrors(result.errors) };
 }
 
 let cached: Config | undefined;
 
-/** The validated config for this process. Throws once, at first use, naming every bad variable. */
+/**
+ * The validated config for this process. Throws once, at first use, naming every bad variable:
+ * an App that cannot read its configuration must not start. Code that has to report a bad
+ * configuration instead (the health route) calls `loadConfig(process.env)`.
+ */
 export function getConfig(): Config {
   if (cached) return cached;
-  const result = parseEnv(process.env);
-  if (!result.ok) {
-    throw new Error(`Invalid environment:\n${result.errors.map((e) => `  - ${e}`).join("\n")}`);
-  }
+  const result = loadConfig(process.env);
+  if (!result.ok) throw new Error(result.error);
   cached = result.config;
   return cached;
 }

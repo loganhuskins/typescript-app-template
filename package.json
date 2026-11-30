@@ -19,6 +19,7 @@
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio",
+    "check:container": "scripts/check-container.sh",
     "health": "node --env-file-if-exists=.env.local scripts/health.ts",
     "fallow": "fallow",
     "ast-grep": "ast-grep",

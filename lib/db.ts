@@ -2,7 +2,8 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { getConfig } from "./env.ts";
+import { errorMessage } from "./error-message.ts";
+import { loadConfig } from "./env.ts";
 
 export type DatabaseConnection = {
   sqlite: Database.Database;
@@ -29,7 +30,7 @@ export function checkDatabase(connection: DatabaseConnection): DatabaseCheck {
     connection.sqlite.prepare("SELECT 1").get();
     return { ok: true };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    return { ok: false, error: errorMessage(error) };
   }
 }
 
@@ -38,7 +39,31 @@ declare global {
   var templateAppDatabase: DatabaseConnection | undefined;
 }
 
-/** The one connection for this process, opened from validated env on first use. */
+type ConnectResult = { ok: true; connection: DatabaseConnection } | { ok: false; error: string };
+
+/**
+ * The one connection for this process, opened from validated env on first use. A bad
+ * configuration or an unopenable file comes back as a result, for callers (the health route)
+ * that report it instead of failing.
+ */
+export function connectDatabase(): ConnectResult {
+  const existing = globalThis.templateAppDatabase;
+  if (existing) return { ok: true, connection: existing };
+  const config = loadConfig(process.env);
+  if (!config.ok) return { ok: false, error: config.error };
+  try {
+    const connection = openDatabase(config.config.databasePath);
+    globalThis.templateAppDatabase = connection;
+    return { ok: true, connection };
+  } catch (error) {
+    // better-sqlite3 throws when the file cannot be opened; this is the boundary that converts it.
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+/** The connection for code that cannot continue without one: throws if it cannot be had. */
 export function getDatabase(): DatabaseConnection {
-  return (globalThis.templateAppDatabase ??= openDatabase(getConfig().databasePath));
+  const result = connectDatabase();
+  if (!result.ok) throw new Error(result.error);
+  return result.connection;
 }

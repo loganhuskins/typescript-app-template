@@ -16,15 +16,15 @@ export const RENAMED_FILES = [
 const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME_LENGTH = 100;
 
-type ProjectName = { ok: true; name: string } | { ok: false; error: string };
+type AppName = { ok: true; name: string } | { ok: false; error: string };
 
-export function parseProjectName(input: string): ProjectName {
+export function parseAppName(input: string): AppName {
   if (input.length > 0 && input.length <= MAX_NAME_LENGTH && VALID_NAME.test(input)) {
     return { ok: true, name: input };
   }
   return {
     ok: false,
-    error: `Invalid project name "${input}": use lowercase letters, digits and single hyphens (for example my-app), at most ${MAX_NAME_LENGTH} characters.`,
+    error: `Invalid App name "${input}": use lowercase letters, digits and single hyphens (for example my-app), at most ${MAX_NAME_LENGTH} characters.`,
   };
 }
 

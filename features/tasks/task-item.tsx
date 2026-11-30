@@ -2,25 +2,12 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
 import { deleteTaskAction, setTaskStatusAction, updateTaskAction } from "./actions";
 import { idleTaskActionState, type TaskActionState } from "./task-action-state";
 import { useAnnounce } from "./task-feedback";
-import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from "./task-input";
+import { TaskFields } from "./task-fields";
+import { TASK_STATUS_PRESENTATION } from "./task-status";
 import type { Task } from "./task-store";
-
-function statusLabel(task: Task): string {
-  switch (task.status) {
-    case "open":
-      return "Open";
-    case "done":
-      return "Done";
-    default: {
-      const unreachable: never = task;
-      throw new Error(`Unknown Task: ${String(unreachable)}`);
-    }
-  }
-}
 
 type RowAction = (previous: TaskActionState, formData: FormData) => Promise<TaskActionState>;
 
@@ -46,7 +33,7 @@ export function TaskItem({ task }: { task: Task }) {
   const [statusAction, statusPending] = useAnnouncedAction(setTaskStatusAction);
   const [deleteAction, deletePending] = useAnnouncedAction(deleteTaskAction);
 
-  const nextStatus = task.status === "open" ? "done" : "open";
+  const presentation = TASK_STATUS_PRESENTATION[task.status];
 
   if (editing) {
     return (
@@ -59,10 +46,12 @@ export function TaskItem({ task }: { task: Task }) {
   return (
     <li className="rounded-lg border p-4" data-status={task.status}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className={`font-medium break-words ${task.status === "done" ? "line-through" : ""}`}>
+        <h3
+          className={`font-medium break-words ${presentation.struckThrough ? "line-through" : ""}`}
+        >
           {task.title}
         </h3>
-        <span className="bg-muted shrink-0 rounded px-2 py-0.5 text-xs">{statusLabel(task)}</span>
+        <span className="bg-muted shrink-0 rounded px-2 py-0.5 text-xs">{presentation.label}</span>
       </div>
       {task.notes ? (
         <p className="text-muted-foreground mt-1 text-sm break-words whitespace-pre-wrap">
@@ -72,9 +61,9 @@ export function TaskItem({ task }: { task: Task }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <form action={statusAction}>
           <input type="hidden" name="id" value={task.id} />
-          <input type="hidden" name="status" value={nextStatus} />
+          <input type="hidden" name="status" value={presentation.next} />
           <Button type="submit" variant="outline" size="sm" disabled={statusPending}>
-            {task.status === "open" ? "Mark done" : "Reopen"}
+            {presentation.toggleLabel}
             <span className="sr-only"> {task.title}</span>
           </Button>
         </form>
@@ -92,15 +81,6 @@ export function TaskItem({ task }: { task: Task }) {
   );
 }
 
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="text-destructive text-sm">
-      {message}
-    </p>
-  );
-}
-
 function EditTaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
   const [state, formAction, pending] = useActionState(updateTaskAction, idleTaskActionState);
   const announce = useAnnounce();
@@ -109,8 +89,6 @@ function EditTaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
     state.status === "error" && state.values
       ? state.values
       : { title: task.title, notes: task.notes ?? "" };
-  const titleId = `title-${task.id}`;
-  const notesId = `notes-${task.id}`;
 
   useEffect(() => {
     if (state.status === "success") {
@@ -122,35 +100,13 @@ function EditTaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
   return (
     <form action={formAction} className="flex flex-col gap-3" noValidate>
       <input type="hidden" name="id" value={task.id} />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={titleId} className="text-sm font-medium">
-          Edit title
-        </label>
-        <Input
-          id={titleId}
-          name="title"
-          defaultValue={values.title}
-          autoComplete="off"
-          aria-invalid={fieldErrors.title ? true : undefined}
-          aria-describedby={fieldErrors.title ? `${titleId}-error` : undefined}
-          maxLength={TITLE_MAX_LENGTH + 20}
-        />
-        <FieldError id={`${titleId}-error`} message={fieldErrors.title} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={notesId} className="text-sm font-medium">
-          Edit notes
-        </label>
-        <Textarea
-          id={notesId}
-          name="notes"
-          defaultValue={values.notes}
-          aria-invalid={fieldErrors.notes ? true : undefined}
-          aria-describedby={fieldErrors.notes ? `${notesId}-error` : undefined}
-          maxLength={NOTES_MAX_LENGTH + 100}
-        />
-        <FieldError id={`${notesId}-error`} message={fieldErrors.notes} />
-      </div>
+      <TaskFields
+        idSuffix={`-${task.id}`}
+        titleLabel="Edit title"
+        notesLabel="Edit notes"
+        values={values}
+        fieldErrors={fieldErrors}
+      />
       {state.status === "error" && Object.keys(fieldErrors).length === 0 ? (
         <p role="alert" className="text-destructive text-sm">
           {state.message}

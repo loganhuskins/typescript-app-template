@@ -62,7 +62,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 ## Worktrees
 
-Feature work happens in a git worktree, one issue per worktree, so the main checkout stays on a clean `main`. This is mandatory.
+Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
 
 - **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, and writes its fixed `PORT`/`E2E_PORT` to `.env.local`, and installs dependencies. The full create-to-remove workflow is in `docs/development/worktrees.md`. Claude Code's `claude -w` and worktree subagents use the same `.claude/worktrees/` folder.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.

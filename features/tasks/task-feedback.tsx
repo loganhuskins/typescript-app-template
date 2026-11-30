@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 type Feedback = { kind: "success" | "error"; text: string } | undefined;
 
@@ -12,11 +12,9 @@ const AnnounceContext = createContext<(feedback: Feedback) => void>(() => undefi
  */
 export function TaskFeedbackRegion({ children }: { children: ReactNode }) {
   const [feedback, setFeedback] = useState<Feedback>(undefined);
-  const announce = useCallback((next: Feedback) => setFeedback(next), []);
-  const value = useMemo(() => announce, [announce]);
 
   return (
-    <AnnounceContext value={value}>
+    <AnnounceContext value={setFeedback}>
       <output aria-live="polite" className="text-sm">
         {feedback?.kind === "success" ? feedback.text : ""}
       </output>
