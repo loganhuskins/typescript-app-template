@@ -31,6 +31,8 @@ Run `pnpm check:full` before opening a pull request. Scripts whose implementatio
 
 The Example feature is a to-do list of Tasks (`features/tasks/`, page at `/`). You can add a Task (title required, up to 120 characters; optional notes), edit it, mark it done or open again, and delete it; the list survives reloads. Apply the schema first with `pnpm db:migrate`. The Task table is in `lib/schema.ts`; its migration is in `drizzle/`.
 
+Every App removes the Example feature before building its own: follow `docs/development/removing-the-example-feature.md`.
+
 ## Configuration
 
 Environment variables are parsed once by `lib/env.ts` with Zod; `.env.example` documents each one. `pnpm dev` needs none. Scripts load an optional `.env.local`. In production (`NODE_ENV=production`) `DATABASE_PATH` is required, and the App refuses to start with a message naming any missing or invalid variable.
