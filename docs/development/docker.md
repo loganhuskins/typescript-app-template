@@ -22,9 +22,35 @@ docker compose down --volumes     # stop and delete the data
 - Set `PORT` to use another host and container port, e.g. `PORT=3100 docker compose up`.
 - Run the e2e suite against the container, changing only the base URL: `E2E_BASE_URL=http://localhost:3000 pnpm test:e2e`. The suite does not reset data, and the desktop empty-state test assumes a fresh volume: run `docker compose down --volumes` first.
 
+## Release the image
+
+Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. For a `0.x` release `docker/metadata-action` skips the `1`-style major tag, so `v0.1.0` yields `0.1.0`, `0.1` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
+
+The package is created private and linked to the repository, so it inherits the repository's access. Never make it public. Pulling it needs a login: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin` with a token that has `read:packages`.
+
 ## Pin an image in an external deployment
 
-An external compose file references the published image by exact tag or digest, never `latest` (see the release workflow): `image: ghcr.io/<owner>/<repo>:1.2.3` or `image: ghcr.io/<owner>/<repo>@sha256:<digest>`. Keep the `migrate` plus `app` shape from `compose.yaml`, with `image:` instead of `build:`.
+An external compose file references the published image by exact tag or digest, never `latest`: `image: ghcr.io/<owner>/<repo>:1.2.3` or `image: ghcr.io/<owner>/<repo>@sha256:<digest>`. The digest is in the release run summary, or from `docker buildx imagetools inspect ghcr.io/<owner>/<repo>:1.2.3`. A digest is immutable; a tag is easier to read. Keep the `migrate` plus `app` shape from `compose.yaml`, with `image:` instead of `build:`. For example, `migrate` and `app` share one pinned image:
+
+```yaml
+x-image: &image ghcr.io/<owner>/<repo>@sha256:<digest>
+services:
+  migrate:
+    image: *image
+    command: ["node", "scripts/migrate.ts"]
+    volumes: [data:/data]
+  app:
+    image: *image
+    init: true
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports: ["3000:3000"]
+    volumes: [data:/data]
+volumes:
+  data:
+```
+
+Check `compose.yaml` for the exact `migrate` command and environment, and copy them.
 
 ## Back up and restore SQLite
 
