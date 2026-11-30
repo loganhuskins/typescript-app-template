@@ -1,3 +1,51 @@
+# typescript-app-template
+
+The Template: a private starting point for self-hosted TypeScript web apps (see `GLOSSARY.md` for terms such as Template, App, Example feature, Task). One Next.js App Router app at the repo root. Decisions live in `docs/adr/`.
+
+## Stack
+
+Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (strict), Tailwind 4, shadcn/ui, Zod 4, SQLite via Drizzle and better-sqlite3, Vitest, Playwright, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome (ADR 0002).
+
+## Working rules
+
+- Read existing code before adding a pattern; follow the one already there.
+- Prefer the simplest working solution. No speculative abstractions.
+- Verify behaviour with evidence (a test, a command's output, the running app) before claiming work is done.
+- For complex tasks use separate implement, review and verify agents rather than one agent marking its own work.
+- Follow `docs/development/coding-standards.md`.
+
+## Scripts
+
+- `pnpm check` while working: format check, lint, glossary check (ast-grep), typecheck, unit tests.
+- `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
+- Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
+- `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
+- Fallow (`pnpm fallow`, part of `check:full`): run it after adding, moving or deleting files or exports to catch dead code, duplication and complexity; fix findings instead of ignoring them. ast-grep (`pnpm ast-grep`): use it for structural search and codebase-wide rewrites instead of regex; `pnpm check` runs its rule that rejects names using a GLOSSARY.md _Avoid_ term. Both are described in `docs/development/analysis.md`.
+- Integration tests are `*.integration.test.ts` (own config, `pnpm test:integration`); e2e specs live in `e2e/`.
+
+## Code organisation
+
+- `app/` routes and layouts (Server Components by default; Client Components only for interaction).
+- `components/ui/` shadcn/ui components; `lib/` shared helpers.
+- A feature lives in its own folder. A directory exists only when something lives in it.
+- `features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions for create, edit, status change and delete; the store returns an explicit `not-found` result for a missing Task), and its components (`task-row.tsx` is the per-Task client component; `task-feedback.tsx` is the live region that reports outcomes). Its table is in `lib/schema.ts`; the migrations are in `drizzle/`.
+
+## Database and migrations
+
+- SQLite through Drizzle on better-sqlite3 (ADR 0001); the schema is the source of truth.
+- Change the schema, run `pnpm db:generate`, commit the generated migration. Apply with `pnpm db:migrate`; migrations never run implicitly.
+- One module owns each table and all access to it.
+
+## Testing
+
+- Test behaviour through public seams: the browser (Playwright), the data module with a real temporary SQLite file (Vitest), and pure functions (Vitest unit). No mocks.
+- Write the test first and watch it fail.
+
+## DevTools MCP
+
+- Use the `next-devtools` MCP (configured in `.mcp.json` and `.codex/config.toml`) to inspect the running dev server: runtime errors, routes, compilation issues. Call `nextjs_index` first to learn your worktree's port, then `nextjs_call`.
+- Load a page in a browser before calling `get_errors` or `get_page_metadata`; they need a browser session. Setup and verification: `docs/development/devtools-mcp.md`.
+
 ## Agent skills
 
 ### Issue tracker
@@ -14,9 +62,31 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 ## Worktrees
 
-Feature work happens in a git worktree, one issue per worktree, so the main checkout stays on a clean `main`.
+Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
 
-- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, and installs dependencies. Claude Code's `claude -w` and worktree subagents use the same `.claude/worktrees/` folder.
+- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, and writes its fixed `PORT`/`E2E_PORT` to `.env.local`, and installs dependencies. The full create-to-remove workflow is in `docs/development/worktrees.md`. Claude Code's `claude -w` and worktree subagents use the same `.claude/worktrees/` folder.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
 - **Orchestrating** a spec's tickets in parallel: run `/implement-spec`, with the repo specifics in `docs/agents/delegation.md`.
+
+## Role agents
+
+Subagents use the role agents in `.claude/agents/` (explorer, implementer, merger, reviewer), which set their models; a `PreToolUse` hook enforces this. See `docs/agents/delegation.md`.
+
+## More detail
+
+- `docs/development/docker.md`: the production image, `compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, releasing to GHCR (`.github/workflows/release.yml`, tag `v*`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows). Image contents: `Dockerfile` and `.dockerignore`; run the e2e suite against it with `E2E_BASE_URL`.
+- `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
+- `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
+- `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.
+- `docs/adr/`: architecture decisions.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

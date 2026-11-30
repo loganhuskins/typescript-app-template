@@ -14,7 +14,8 @@ path="$root/.claude/worktrees/$name"
 
 cd "$root"
 git fetch --quiet origin
-base="origin/$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || echo main)"
+# WORKTREE_BASE overrides the base ref, e.g. an integration branch: WORKTREE_BASE=origin/2-spec scripts/worktree-new ...
+base="${WORKTREE_BASE:-origin/$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || echo main)}"
 git worktree add --quiet -b "$name" "$path" "$base" >&2
 
 # Copy gitignored local files listed in .worktreeinclude.
@@ -27,6 +28,12 @@ if [[ -f .worktreeinclude ]]; then
       fi
     done
 fi
+
+# Give the worktree its own fixed dev and e2e ports (derived from its path) in .env.local,
+# replacing any PORT or E2E_PORT copied from the Integration checkout. The Integration checkout keeps 3000.
+touch "$path/.env.local"
+{ grep -Ev '^(PORT|E2E_PORT)=' "$path/.env.local" || true; node "$path/scripts/worktree-ports.ts" "$path"; } >"$path/.env.local.tmp"
+mv "$path/.env.local.tmp" "$path/.env.local"
 
 # Install dependencies with whichever package manager the lockfile names.
 cd "$path"

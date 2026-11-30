@@ -6,18 +6,26 @@ Build a spec's tickets with `/implement-spec`, and a single issue with `/impleme
 
 Every subagent uses a role agent from `.claude/agents/`, which sets its model. Pass `subagent_type` and leave out `model`.
 
-| Role | `subagent_type` | Model |
-|---|---|---|
-| `/implement-spec` exploration subagent, `/research` background agent | `explorer` | sonnet |
-| `/implement-spec` implementer subagents, including the post-review fix-up | `implementer` | sonnet |
-| `/implement-spec` merger subagent | `merger` | sonnet |
-| `/code-review` Standards and Spec sub-agents | `reviewer` | opus |
+| Role                                                                      | `subagent_type` | Model  |
+| ------------------------------------------------------------------------- | --------------- | ------ |
+| `/implement-spec` exploration subagent, `/research` background agent      | `explorer`      | sonnet |
+| `/implement-spec` implementer subagents, including the post-review fix-up | `implementer`   | sonnet |
+| `/implement-spec` merger subagent                                         | `merger`        | sonnet |
+| `/code-review` Standards and Spec sub-agents                              | `reviewer`      | opus   |
 
 The one allowed override is `model: "opus"` on `implementer`, for a ticket too hard for Sonnet. The `PreToolUse` hook in `.claude/settings.json` (`.claude/hooks/check-subagent.mjs`) enforces this: it denies generic subagents (`general-purpose`, or no `subagent_type`) and any other model override. Built-in specialists (`Explore`, `Plan`, `claude-code-guide`) and forks are allowed.
 
 ## Worktrees and branches
 
 Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code puts their worktrees under `.claude/worktrees/` and copies the files listed in `.worktreeinclude`. Each implementer pushes its work to a branch named `<issue>-<slug>`.
+
+## Integration worktree and gate
+
+The integration branch lives in its own worktree, `.claude/worktrees/<spec>-integration`, and the Integration checkout stays on `main`. The merger works there.
+
+The gate is `pnpm check:full` exiting 0, plus `pnpm check:container` when `Dockerfile`, `compose.yaml` or `.dockerignore` change. Implementers run it before pushing; the merger runs it before pushing the integration branch. Evidence of each acceptance criterion goes in a comment on its ticket.
+
+Machine-wide commands are shared by every worktree, so the `PreToolUse` Bash hook (`.claude/hooks/check-bash.mjs`) denies `docker builder|system|volume prune` and `pkill -f <bare word>`. Remove what you created (`docker rm`, `docker compose down`) and kill by PID.
 
 ## Pushing
 
