@@ -1,3 +1,43 @@
+# typescript-app-template
+
+The Template: a private starting point for self-hosted TypeScript web apps (see `GLOSSARY.md` for terms such as Template, App, Example feature, Task). One Next.js App Router app at the repo root. Decisions live in `docs/adr/`.
+
+## Stack
+
+Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (strict), Tailwind 4, shadcn/ui, Zod 4, SQLite via Drizzle and better-sqlite3, Vitest, Playwright, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome (ADR 0002).
+
+## Working rules
+
+- Read existing code before adding a pattern; follow the one already there.
+- Prefer the simplest working solution. No speculative abstractions.
+- Verify behaviour with evidence (a test, a command's output, the running app) before claiming work is done.
+- For complex tasks use separate implement, review and verify agents rather than one agent marking its own work.
+- Follow `docs/development/coding-standards.md`.
+
+## Scripts
+
+- `pnpm check` while working: format check, lint, typecheck, unit tests.
+- `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
+- Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
+- Scripts whose implementation is still to come fail loudly, naming the ticket that adds them.
+
+## Code organisation
+
+- `app/` routes and layouts (Server Components by default; Client Components only for interaction).
+- `components/ui/` shadcn/ui components; `lib/` shared helpers.
+- A feature lives in its own folder. A directory exists only when something lives in it.
+
+## Database and migrations
+
+- SQLite through Drizzle on better-sqlite3 (ADR 0001); the schema is the source of truth.
+- Change the schema, run `pnpm db:generate`, commit the generated migration. Apply with `pnpm db:migrate`; migrations never run implicitly.
+- One module owns each table and all access to it.
+
+## Testing
+
+- Test behaviour through public seams: the browser (Playwright), the data module with a real temporary SQLite file (Vitest), and pure functions (Vitest unit). No mocks.
+- Write the test first and watch it fail.
+
 ## Agent skills
 
 ### Issue tracker
@@ -14,9 +54,28 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 ## Worktrees
 
-Feature work happens in a git worktree, one issue per worktree, so the main checkout stays on a clean `main`.
+Feature work happens in a git worktree, one issue per worktree, so the main checkout stays on a clean `main`. This is mandatory.
 
 - **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, and installs dependencies. Claude Code's `claude -w` and worktree subagents use the same `.claude/worktrees/` folder.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
 - **Orchestrating** a spec's tickets in parallel: run `/implement-spec`, with the repo specifics in `docs/agents/delegation.md`.
+
+## Role agents
+
+Subagents use the role agents in `.claude/agents/` (explorer, implementer, merger, reviewer), which set their models; a `PreToolUse` hook enforces this. See `docs/agents/delegation.md`.
+
+## More detail
+
+- `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
+- `docs/adr/`: architecture decisions.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
