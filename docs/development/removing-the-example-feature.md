@@ -10,7 +10,7 @@ The Example feature (a to-do list of Tasks) proves the Template's stack works. A
 
    `features/tasks/` holds the feature and its unit and integration tests. `components/ui/input.tsx` is used only by the feature; Fallow flags it as an unused file otherwise, and `pnpm dlx shadcn add input` brings it back when you need it. Keep `e2e/health.spec.ts`.
 
-   Then delete `getDatabase` (the last function in `lib/db.ts`, with its doc comment). The Task store was its only caller, so Fallow reports it as an unused export. Your first feature that needs the connection adds it back, or calls `connectDatabase` and handles the result.
+   Then delete `getDatabase` from `lib/db.ts`, with its doc comment. The Task store was its only caller, so Fallow reports it as an unused export. Your first feature that needs the connection adds it back, or calls `connectDatabase` and handles the result.
 
 2. Replace the route usage. `app/page.tsx` renders the feature (`CreateTaskForm`, `TaskList`); give it your own page, for example:
 
@@ -35,6 +35,7 @@ The Example feature (a to-do list of Tasks) proves the Template's stack works. A
 4. Update the documents that describe the feature.
    - `README.md`: delete the "Example feature" section. In "Tests and health", delete the two sentences about the empty-state check: ", and the empty-state check runs at both" and "The empty-state check deletes Tasks only when `E2E_RESET_DATA=1`; see `docs/development/docker.md`."
    - `AGENTS.md`: delete the `features/tasks/` bullet under code organisation.
+   - `docs/development/docker.md`: in the paragraph on running the suite against a container you started yourself, keep the first sentence and delete the rest (it describes the Tasks and the empty-state check).
    - `playwright.config.ts`: change the comment "Tasks share one database, so tests run one at a time" to "Tests share one database, so they run one at a time".
    - `GLOSSARY.md`, the first line of `AGENTS.md` and an example in `docs/development/coding-standards.md` still use Task and Example feature as vocabulary. They do no harm; replace them with your App's terms as you write its glossary.
 
