@@ -45,8 +45,12 @@ Environment variables are parsed once by `lib/env.ts` with Zod; `.env.example` d
 
 `pnpm db:generate` writes migrations from `lib/schema.ts` into `drizzle/`, `pnpm db:migrate` applies them, `pnpm db:studio` opens Drizzle Studio on `DATABASE_PATH`. The connection (`lib/db.ts`) sets WAL, `foreign_keys = ON` and a 5 second `busy_timeout`.
 
+## Docker
+
+`docker compose up --build` builds the production image (`Dockerfile`: `node:26-slim`, standalone output, non-root, `HEALTHCHECK` on `/api/health`), runs the one-off `migrate` service, then starts the App on http://localhost:3000 with data on the named volume `data`. Compose, backup and restore, pinning an image, and 1Password secrets (`secrets.op.env`) are in `docs/development/docker.md`.
+
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: frozen-lockfile install, format check, lint, typecheck, unit, integration and e2e tests, and the build.
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: frozen-lockfile install, format check, lint, typecheck, unit, integration and e2e tests, and the build, plus a separate job that builds the Docker image.
 
 Agents and contributors: read `AGENTS.md`.

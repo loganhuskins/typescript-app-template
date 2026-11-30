@@ -1,0 +1,26 @@
+# Keep credentials, runtime data and dev artefacts out of the build context.
+.git
+.claude
+.codex
+node_modules
+.next
+.next-e2e
+out
+data
+test-results
+playwright-report
+blob-report
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+*.sqlite
+*.sqlite3
+*.db
+*-wal
+*-shm
+Dockerfile
+compose.yaml
+.dockerignore

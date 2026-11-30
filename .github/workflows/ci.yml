@@ -52,3 +52,12 @@ jobs:
         env:
           CI: "true"
       - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: docker build --tag app-ci .
