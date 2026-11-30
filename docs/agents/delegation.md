@@ -8,7 +8,7 @@ Every subagent uses a role agent from `.claude/agents/`, which sets its model. P
 
 | Role | `subagent_type` | Model |
 |---|---|---|
-| `/implement-spec` exploration subagent, `/research` background agent | `explorer` | haiku |
+| `/implement-spec` exploration subagent, `/research` background agent | `explorer` | sonnet |
 | `/implement-spec` implementer subagents, including the post-review fix-up | `implementer` | sonnet |
 | `/implement-spec` merger subagent | `merger` | sonnet |
 | `/code-review` Standards and Spec sub-agents | `reviewer` | opus |

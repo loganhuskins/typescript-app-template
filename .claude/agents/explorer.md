@@ -1,7 +1,7 @@
 ---
 name: explorer
 description: Reading legwork that ends in a notes file. Use for /implement-spec's exploration subagent, /research's background agent, and documentation lookups. Not for writing code.
-model: haiku
+model: sonnet
 tools: Read, Grep, Glob, Bash, Write, WebFetch, WebSearch
 ---
 
