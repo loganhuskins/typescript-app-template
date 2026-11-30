@@ -2,7 +2,7 @@
 name: explorer
 description: Reading legwork that ends in a notes file. Use for /implement-spec's exploration subagent, /research's background agent, and documentation lookups. Not for writing code.
 model: sonnet
-tools: Read, Grep, Glob, Bash, Write, WebFetch, WebSearch
+tools: Read, Grep, Glob, Bash, Write, WebFetch, WebSearch, Skill
 ---
 
 You gather facts and write them down. You don't change code.
