@@ -34,6 +34,10 @@ test("creates a Task and still shows it after a reload", async ({ page }, testIn
 
 test("rejects a blank title with a visible error and adds nothing", async ({ page }) => {
   await page.goto("/");
+  // Wait for the streamed Task list to render before counting its items.
+  await expect(
+    page.getByRole("list", { name: "Tasks" }).or(page.getByText("No tasks yet")),
+  ).toBeVisible();
   const before = await page.getByRole("listitem").count();
 
   await page.getByLabel("Title").fill("   ");

@@ -92,6 +92,15 @@ export function TaskItem({ task }: { task: Task }) {
   );
 }
 
+function FieldError({ id, message }: { id: string; message: string | undefined }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-destructive text-sm">
+      {message}
+    </p>
+  );
+}
+
 function EditTaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
   const [state, formAction, pending] = useActionState(updateTaskAction, idleTaskActionState);
   const announce = useAnnounce();
@@ -126,11 +135,7 @@ function EditTaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
           aria-describedby={fieldErrors.title ? `${titleId}-error` : undefined}
           maxLength={TITLE_MAX_LENGTH + 20}
         />
-        {fieldErrors.title ? (
-          <p id={`${titleId}-error`} role="alert" className="text-destructive text-sm">
-            {fieldErrors.title}
-          </p>
-        ) : null}
+        <FieldError id={`${titleId}-error`} message={fieldErrors.title} />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={notesId} className="text-sm font-medium">
@@ -144,11 +149,7 @@ function EditTaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
           aria-describedby={fieldErrors.notes ? `${notesId}-error` : undefined}
           maxLength={NOTES_MAX_LENGTH + 100}
         />
-        {fieldErrors.notes ? (
-          <p id={`${notesId}-error`} role="alert" className="text-destructive text-sm">
-            {fieldErrors.notes}
-          </p>
-        ) : null}
+        <FieldError id={`${notesId}-error`} message={fieldErrors.notes} />
       </div>
       {state.status === "error" && Object.keys(fieldErrors).length === 0 ? (
         <p role="alert" className="text-destructive text-sm">

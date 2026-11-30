@@ -6,8 +6,8 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 const taskIdSchema = z.coerce.number().int().positive();
 const taskStatusSchema = z.enum(TASK_STATUSES);
 
-export type ParseTaskIdResult = { ok: true; id: number } | { ok: false };
-export type ParseTaskStatusResult = { ok: true; status: TaskStatus } | { ok: false };
+type ParseTaskIdResult = { ok: true; id: number } | { ok: false };
+type ParseTaskStatusResult = { ok: true; status: TaskStatus } | { ok: false };
 
 /** Validate a Task id submitted as form text. */
 export function parseTaskId(raw: unknown): ParseTaskIdResult {

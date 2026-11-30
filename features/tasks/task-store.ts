@@ -19,12 +19,12 @@ type CreateTaskResult =
   | { ok: false; reason: "constraint" | "unavailable"; message: string };
 
 /** Result of changing an existing Task; `not-found` means no Task has that id. */
-type UpdateTaskResult =
+export type UpdateTaskResult =
   | { ok: true; task: Task }
   | { ok: false; reason: "not-found" }
   | { ok: false; reason: "constraint" | "unavailable"; message: string };
 
-type DeleteTaskResult =
+export type DeleteTaskResult =
   | { ok: true }
   | { ok: false; reason: "not-found" }
   | { ok: false; reason: "unavailable"; message: string };
