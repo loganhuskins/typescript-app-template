@@ -58,7 +58,7 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 # The migrate service runs `node scripts/migrate.ts` from this same image. Copy only the files
 # it imports, so no *.test.ts and none of the App's other code lands in the image.
 COPY --chown=node:node drizzle ./drizzle
-COPY --chown=node:node lib/db.ts lib/env.ts lib/error-message.ts ./lib/
+COPY --chown=node:node lib/checkout-ports.ts lib/db.ts lib/env.ts lib/error-message.ts lib/worktree-ports.ts ./lib/
 COPY --chown=node:node scripts/migrate.ts scripts/load-config.ts ./scripts/
 
 USER node

@@ -16,11 +16,11 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 
 ## Scripts
 
-- `pnpm check` while working: format check, lint, typecheck, unit tests.
+- `pnpm check` while working: format check, lint, glossary check (ast-grep), typecheck, unit tests.
 - `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
 - `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
-- Fallow (`pnpm fallow`, part of `check:full`): run it after adding, moving or deleting files or exports to catch dead code, duplication and complexity; fix findings instead of ignoring them. ast-grep (`pnpm ast-grep`): use it for structural search and codebase-wide rewrites instead of regex. Both are described in `docs/development/analysis.md`.
+- Fallow (`pnpm fallow`, part of `check:full`): run it after adding, moving or deleting files or exports to catch dead code, duplication and complexity; fix findings instead of ignoring them. ast-grep (`pnpm ast-grep`): use it for structural search and codebase-wide rewrites instead of regex; `pnpm check` runs its rule that rejects names using a GLOSSARY.md _Avoid_ term. Both are described in `docs/development/analysis.md`.
 - Integration tests are `*.integration.test.ts` (own config, `pnpm test:integration`); e2e specs live in `e2e/`.
 
 ## Code organisation
@@ -28,7 +28,7 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 - `app/` routes and layouts (Server Components by default; Client Components only for interaction).
 - `components/ui/` shadcn/ui components; `lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
-- `features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions for create, edit, status change and delete; the store returns an explicit `not-found` result for a missing Task), and its components (`task-item.tsx` is the per-Task client component; `task-feedback.tsx` is the live region that reports outcomes). Its table is in `lib/schema.ts`; the migrations are in `drizzle/`.
+- `features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions for create, edit, status change and delete; the store returns an explicit `not-found` result for a missing Task), and its components (`task-row.tsx` is the per-Task client component; `task-feedback.tsx` is the live region that reports outcomes). Its table is in `lib/schema.ts`; the migrations are in `drizzle/`.
 
 ## Database and migrations
 

@@ -19,6 +19,14 @@ The one allowed override is `model: "opus"` on `implementer`, for a ticket too h
 
 Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code puts their worktrees under `.claude/worktrees/` and copies the files listed in `.worktreeinclude`. Each implementer pushes its work to a branch named `<issue>-<slug>`.
 
+## Integration worktree and gate
+
+The integration branch lives in its own worktree, `.claude/worktrees/<spec>-integration`, and the Integration checkout stays on `main`. The merger works there.
+
+The gate is `pnpm check:full` exiting 0, plus `pnpm check:container` when `Dockerfile`, `compose.yaml` or `.dockerignore` change. Implementers run it before pushing; the merger runs it before pushing the integration branch. Evidence of each acceptance criterion goes in a comment on its ticket.
+
+Machine-wide commands are shared by every worktree, so the `PreToolUse` Bash hook (`.claude/hooks/check-bash.mjs`) denies `docker builder|system|volume prune` and `pkill -f <bare word>`. Remove what you created (`docker rm`, `docker compose down`) and kill by PID.
+
 ## Pushing
 
 Each implementer pushes its branch (`git push -u origin HEAD:<issue>-<slug>`) before reporting done, and the merger pushes the integration branch after every merge. Pushing is the worker's real deliverable. Claude Code automatically removes a subagent's worktree only when it has no changes; a worktree with commits is kept, but only on this machine, and `/implement-spec` deletes every implementer worktree in its cleanup step. The pushed branch is the copy that survives.

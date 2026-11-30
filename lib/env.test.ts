@@ -93,3 +93,15 @@ describe("parseEnv invalid values", () => {
     }
   });
 });
+
+describe("port defaults", () => {
+  it("uses the given defaults when PORT and E2E_PORT are unset", () => {
+    const result = parseEnv({}, { port: 3200, e2ePort: 3650 });
+    expect(result.ok && [result.config.port, result.config.e2ePort]).toEqual([3200, 3650]);
+  });
+
+  it("lets PORT and E2E_PORT override the given defaults", () => {
+    const result = parseEnv({ PORT: "4000", E2E_PORT: "4100" }, { port: 3200, e2ePort: 3650 });
+    expect(result.ok && [result.config.port, result.config.e2ePort]).toEqual([4000, 4100]);
+  });
+});

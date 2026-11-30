@@ -1,5 +1,5 @@
 import { TaskFeedbackRegion } from "./task-feedback";
-import { TaskItem } from "./task-item";
+import { TaskRow } from "./task-row";
 import { getTaskStore } from "./task-store";
 
 export function TaskList() {
@@ -22,7 +22,7 @@ export function TaskList() {
       ) : (
         <ul aria-label="Tasks" className="flex flex-col gap-3">
           {result.tasks.map((task) => (
-            <TaskItem key={task.id} task={task} />
+            <TaskRow key={task.id} task={task} />
           ))}
         </ul>
       )}

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { checkoutPortDefaults } from "./lib/checkout-ports";
 import { loadConfig } from "./lib/env";
 
-const loaded = loadConfig(process.env);
+const loaded = loadConfig(process.env, checkoutPortDefaults(process.cwd()));
 if (!loaded.ok) throw new Error(loaded.error);
 const { e2ePort } = loaded.config;
 
@@ -23,6 +24,7 @@ export default defineConfig({
   retries: process.env["CI"] ? 1 : 0,
   reporter: process.env["CI"] ? "github" : "list",
   use: { baseURL },
+  // ast-grep-ignore: glossary-avoided-terms
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     // Pixel 5 runs on Chromium.

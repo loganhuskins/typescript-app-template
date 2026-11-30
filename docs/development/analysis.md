@@ -18,7 +18,7 @@ Both tools are pinned devDependencies. Evidence: the `research/fallow-ast-grep` 
 
 ## ast-grep
 
-`pnpm ast-grep` runs the `ast-grep` binary (not the deprecated `sg`). Use it for structural search and codebase-wide rewrites where grep would match text instead of syntax. It is not a CI gate: the Template has no rule that encodes an invariant worth failing on.
+`pnpm ast-grep` runs the `ast-grep` binary (not the deprecated `sg`). Use it for structural search and codebase-wide rewrites where grep would match text instead of syntax. `pnpm check` (and so `check:full` and CI) also runs `ast-grep scan` with the one rule in `rules/`, described below.
 
 Search, here for every `useActionState` call (use `--lang tsx` for TSX):
 
@@ -33,3 +33,12 @@ pnpm ast-grep run --pattern '<label $$$A>$$$K</label>' --rewrite '<Label $$$A>$$
 ```
 
 `$NAME` matches one node and `$$$NAME` matches any number. Review the diff, apply with `-U`, then run `pnpm check`.
+
+### Glossary rule
+
+`rules/glossary-avoided-terms.yml` (loaded through `sgconfig.yml`) fails `pnpm ast-grep scan` on a name this repo declares that uses a term `GLOSSARY.md` lists as _Avoid_, for example `todoList` or `TaskItem` where the glossary says Task. Rename it to the glossary term.
+
+- It checks declarations only (variables, functions, parameters, classes, types, properties, methods, object keys), so a library's own names such as `testInfo.project` pass. Silence a name you cannot change with `// ast-grep-ignore: glossary-avoided-terms` on the line above.
+- It matches one word of a camelCase, snake_case or UPPER_CASE name, so `projectName` fails and `itemize` passes.
+- It covers single-word terms. A multi-word avoided term (`sample app`) is not checked. `lib/glossary-avoided-terms.test.ts` fails when the rule's word list and the glossary's drift apart, so add a new avoided word to both.
+- `sgconfig.yml` parses `.ts` files with the TSX grammar so one rule covers both.

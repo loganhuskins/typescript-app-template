@@ -21,7 +21,7 @@ The script then:
 
 Nothing is shared between worktrees, so no coordination is needed.
 
-- **Ports.** `deriveWorktreePorts` (`lib/worktree-ports.ts`) hashes the worktree's absolute path to a dev port (`PORT`) and an e2e port (`E2E_PORT`) in 3100-3999. They are fixed for that path and always differ. The Integration checkout uses the defaults: 3000 and 3100. Two paths can in theory hash to the same port; if one does, edit the port in `.env.local`.
+- **Ports.** `deriveWorktreePorts` (`lib/worktree-ports.ts`) hashes the worktree's absolute path to a dev port (`PORT`) and an e2e port (`E2E_PORT`) in 3100-3999. They are fixed for that path and always differ. When `PORT` or `E2E_PORT` is unset, `pnpm dev` and `pnpm test:e2e` use these in any linked worktree (`.git` is a file), including one Claude Code creates with `isolation: "worktree"`, so no `.env.local` is needed. The Integration checkout (`.git` is a folder) uses 3000 and 3100. A value in `.env.local` or the environment wins. Two paths can in theory hash to the same port; if one does, set the port in `.env.local`.
 - **Databases.** `data/dev.db` (dev) and `data/e2e.db` (e2e) are relative to the worktree and gitignored. Integration tests use a fresh temporary file per suite.
 - **Build output.** `.next` (dev, build) and `.next-e2e` (e2e) live in the worktree.
 

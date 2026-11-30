@@ -28,7 +28,7 @@ function useAnnouncedAction(action: RowAction) {
   return [run, pending] as const;
 }
 
-export function TaskItem({ task }: { task: Task }) {
+export function TaskRow({ task }: { task: Task }) {
   const [editing, setEditing] = useState(false);
   const [statusAction, statusPending] = useAnnouncedAction(setTaskStatusAction);
   const [deleteAction, deletePending] = useAnnouncedAction(deleteTaskAction);
