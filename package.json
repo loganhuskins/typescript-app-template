@@ -24,7 +24,7 @@
     "ast-grep": "ast-grep",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit",
     "check:full": "pnpm check && pnpm test:integration && pnpm test:e2e && pnpm build && pnpm fallow",
-    "init:project": "node scripts/not-implemented.ts init:project 12"
+    "init:project": "node scripts/init-project.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

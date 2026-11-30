@@ -19,6 +19,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # An App generated from the Template must run `pnpm init:project <name>`. Skipped in the
+      # Template itself. Two files legitimately hold the name: the rename script's constant and
+      # this step. See "Creating an App" in README.md.
+      - name: Fail if the Template name is left over
+        if: github.event.repository.name != 'typescript-app-template'
+        run: |
+          if git grep -n -I -F typescript-app-template -- . ':!lib/init-project.ts' ':!.github/workflows/ci.yml'; then
+            echo "::error::The Template name is still present. Run 'pnpm init:project <name>' and commit the result."
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
