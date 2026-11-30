@@ -20,6 +20,8 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 - `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
 - Scripts whose implementation is still to come fail loudly, naming the ticket that adds them.
+- `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
+- Integration tests are `*.integration.test.ts` (own config, `pnpm test:integration`); e2e specs live in `e2e/`.
 
 ## Code organisation
 

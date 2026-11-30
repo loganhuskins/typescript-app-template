@@ -6,6 +6,7 @@
   "env": { "browser": true, "node": true },
   "ignorePatterns": [
     ".next/**",
+    ".next-e2e/**",
     "out/**",
     "build/**",
     "coverage/**",
