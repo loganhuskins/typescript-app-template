@@ -1,12 +1,7 @@
 // Gives a generated App its own name: `pnpm init:project <name>`. Run once, from the repo root.
 // Needs no dependencies; Node runs this TypeScript file directly.
 import { readFileSync, writeFileSync } from "node:fs";
-import {
-  parseProjectName,
-  RENAMED_FILES,
-  renameInText,
-  TEMPLATE_NAME,
-} from "../lib/init-project.ts";
+import { parseAppName, RENAMED_FILES, renameInText, TEMPLATE_NAME } from "../lib/init-project.ts";
 
 const input = process.argv[2];
 if (input === undefined) {
@@ -14,7 +9,7 @@ if (input === undefined) {
   process.exit(1);
 }
 
-const parsed = parseProjectName(input);
+const parsed = parseAppName(input);
 if (!parsed.ok) {
   console.error(parsed.error);
   process.exit(1);

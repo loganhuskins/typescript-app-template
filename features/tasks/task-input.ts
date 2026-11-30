@@ -39,9 +39,24 @@ const taskInputSchema = z.object({
 });
 
 /** What a person supplies when creating a Task. Empty notes are left out. */
-export type TaskInput = { title: string; notes?: string };
+export type TaskInput = z.infer<typeof taskInputSchema>;
 
-export type FieldErrors = Partial<Record<"title" | "notes", string>>;
+/** The fields of a Task a person fills in. */
+type TaskField = keyof TaskInput;
+
+/** The raw text of every field as submitted, before validation. Used to refill a failed form. */
+export type TaskFormValues = { [Field in TaskField]-?: string };
+
+export type FieldErrors = Partial<Record<TaskField, string>>;
+
+/**
+ * Inputs accept this many characters beyond the limit, so a too-long value reaches the server
+ * and gets the validation message instead of the browser silently refusing the extra characters.
+ */
+const TITLE_INPUT_SLACK = 20;
+const NOTES_INPUT_SLACK = 100;
+export const TITLE_INPUT_MAX_LENGTH = TITLE_MAX_LENGTH + TITLE_INPUT_SLACK;
+export const NOTES_INPUT_MAX_LENGTH = NOTES_MAX_LENGTH + NOTES_INPUT_SLACK;
 
 type ParseTaskInputResult =
   | { ok: true; input: TaskInput }

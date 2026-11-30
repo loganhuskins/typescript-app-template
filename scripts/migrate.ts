@@ -3,13 +3,9 @@
 import { existsSync } from "node:fs";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { openDatabase } from "../lib/db.ts";
-import { parseEnv } from "../lib/env.ts";
+import { loadConfigOrExit } from "./load-config.ts";
 
-const parsed = parseEnv(process.env);
-if (!parsed.ok) {
-  console.error(`Invalid environment:\n${parsed.errors.join("\n")}`);
-  process.exit(1);
-}
+const { databasePath } = loadConfigOrExit();
 
 const migrationsFolder = "./drizzle";
 if (!existsSync(migrationsFolder)) {
@@ -17,7 +13,7 @@ if (!existsSync(migrationsFolder)) {
   process.exit(0);
 }
 
-const { sqlite, db } = openDatabase(parsed.config.databasePath);
+const { sqlite, db } = openDatabase(databasePath);
 migrate(db, { migrationsFolder });
 sqlite.close();
-console.log(`Migrations applied to ${parsed.config.databasePath}`);
+console.log(`Migrations applied to ${databasePath}`);

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Production image: Next.js standalone output plus production node_modules for the migrate step.
+# Production image: Next.js standalone output plus a minimal dependency set for the migrate step.
 ARG NODE_VERSION=26.13.1
 ARG PNPM_VERSION=12.23.0
 
@@ -17,10 +17,29 @@ FROM deps AS build
 COPY . .
 RUN pnpm build
 
-# Runtime dependencies only, for scripts/migrate.ts.
-FROM base AS prod-deps
+# Only what scripts/migrate.ts needs at run time. Install the production dependencies in a flat
+# node_modules, then keep just the packages that scripts/migrate.ts and the lib/ files it imports
+# use (drizzle-orm, better-sqlite3, zod) and their own dependencies. The standalone server brings
+# its own traced dependencies. When migrate.ts starts importing another package, add it to ROOTS.
+FROM base AS migrate-deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --prod
+RUN pnpm install --frozen-lockfile --prod --config.node-linker=hoisted
+RUN node --input-type=module <<'NODE'
+import { cpSync, readFileSync } from "node:fs";
+const ROOTS = ["better-sqlite3", "drizzle-orm", "zod"];
+const keep = new Set();
+const queue = [...ROOTS];
+for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
+  if (keep.has(name)) continue;
+  keep.add(name);
+  const manifest = JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8"));
+  queue.push(...Object.keys(manifest.dependencies ?? {}));
+}
+for (const name of keep) {
+  cpSync(`node_modules/${name}`, `/migrate/node_modules/${name}`, { recursive: true });
+}
+console.log(`migrate dependencies: ${[...keep].sort().join(", ")}`);
+NODE
 
 FROM node:${NODE_VERSION}-slim AS runner
 ENV NODE_ENV=production \
@@ -33,13 +52,14 @@ WORKDIR /app
 # Mount a volume here; it is created owned by the non-root user so a new named volume is writable.
 RUN mkdir /data && chown node:node /data
 
-COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=migrate-deps --chown=node:node /migrate/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
-# The migrate service runs `node scripts/migrate.ts` from this same image.
+# The migrate service runs `node scripts/migrate.ts` from this same image. Copy only the files
+# it imports, so no *.test.ts and none of the App's other code lands in the image.
 COPY --chown=node:node drizzle ./drizzle
-COPY --chown=node:node lib ./lib
-COPY --chown=node:node scripts/migrate.ts ./scripts/migrate.ts
+COPY --chown=node:node lib/db.ts lib/env.ts lib/error-message.ts ./lib/
+COPY --chown=node:node scripts/migrate.ts scripts/load-config.ts ./scripts/
 
 USER node
 EXPOSE 3000

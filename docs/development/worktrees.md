@@ -8,7 +8,10 @@ All feature work happens in one git worktree per issue (ADR 0003), so the Integr
 scripts/worktree-new <issue> <slug>
 ```
 
-This makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main` (set `WORKTREE_BASE=origin/<branch>` to base it on another branch, such as a spec's integration branch). It then:
+This makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`.
+`WORKTREE_BASE` overrides the base ref. Set it to `origin/<branch>` to base the worktree on another branch, such as a spec's integration branch: `WORKTREE_BASE=origin/2-my-spec scripts/worktree-new 7 some-slug`. Unset, the base is the remote's default branch (`origin/main`).
+
+The script then:
 
 - copies the gitignored files listed in `.worktreeinclude` (`.env`, `.env.local`),
 - writes `PORT` and `E2E_PORT` to the worktree's `.env.local`, replacing any copied from the Integration checkout, and

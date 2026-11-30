@@ -4,6 +4,8 @@ import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const TASK_STATUSES = ["open", "done"] as const;
 
+const STATUS_SQL_LIST = TASK_STATUSES.map((status) => `'${status}'`).join(", ");
+
 /** The Example feature's table. Removing the Example feature removes this and adds a drop migration. */
 export const tasks = sqliteTable(
   "tasks",
@@ -21,6 +23,7 @@ export const tasks = sqliteTable(
   },
   (table) => [
     check("tasks_title_not_blank", sql`length(trim(${table.title})) > 0`),
-    check("tasks_status_valid", sql`${table.status} in ('open', 'done')`),
+    // Built from TASK_STATUSES so the constraint and the TypeScript type cannot disagree.
+    check("tasks_status_valid", sql`${table.status} in (${sql.raw(STATUS_SQL_LIST)})`),
   ],
 );

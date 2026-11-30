@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { getDatabase, type DatabaseConnection } from "../../lib/db.ts";
+import { errorMessage } from "../../lib/error-message.ts";
 import { tasks } from "../../lib/schema.ts";
 import type { TaskInput, TaskStatus } from "./task-input.ts";
 
@@ -8,13 +9,14 @@ export type Task = {
   id: number;
   title: string;
   notes: string | undefined;
+  status: TaskStatus;
   createdAt: Date;
   updatedAt: Date;
-} & ({ status: "open" } | { status: "done" });
+};
 
 type ListTasksResult = { ok: true; tasks: Task[] } | { ok: false; error: string };
 
-type CreateTaskResult =
+export type CreateTaskResult =
   | { ok: true; task: Task }
   | { ok: false; reason: "constraint" | "unavailable"; message: string };
 
@@ -41,32 +43,28 @@ type TaskStore = {
 type TaskRow = typeof tasks.$inferSelect;
 
 function toTask(row: TaskRow): Task {
-  const base = {
+  return {
     id: row.id,
     title: row.title,
     notes: row.notes ?? undefined,
+    status: row.status,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-  switch (row.status) {
-    case "open":
-      return { ...base, status: "open" };
-    case "done":
-      return { ...base, status: "done" };
-    default: {
-      const unreachable: never = row.status;
-      throw new Error(`Unknown Task status: ${String(unreachable)}`);
-    }
-  }
-}
-
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function isConstraintError(error: unknown): boolean {
   const code: unknown = error instanceof Error && "code" in error ? error.code : undefined;
   return typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT");
+}
+
+/** A write the database refused (`constraint`) or could not perform (`unavailable`). */
+function writeFailure(error: unknown) {
+  return {
+    ok: false,
+    reason: isConstraintError(error) ? "constraint" : "unavailable",
+    message: errorMessage(error),
+  } as const;
 }
 
 /** The Task store on this process's database connection. */
@@ -86,11 +84,7 @@ export function createTaskStore({ db }: DatabaseConnection): TaskStore {
         .get();
       return row ? { ok: true, task: toTask(row) } : { ok: false, reason: "not-found" };
     } catch (error) {
-      return {
-        ok: false,
-        reason: isConstraintError(error) ? "constraint" : "unavailable",
-        message: describeError(error),
-      };
+      return writeFailure(error);
     }
   }
 
@@ -100,7 +94,7 @@ export function createTaskStore({ db }: DatabaseConnection): TaskStore {
         const rows = db.select().from(tasks).orderBy(desc(tasks.id)).all();
         return { ok: true, tasks: rows.map(toTask) };
       } catch (error) {
-        return { ok: false, error: describeError(error) };
+        return { ok: false, error: errorMessage(error) };
       }
     },
     create(input) {
@@ -112,11 +106,7 @@ export function createTaskStore({ db }: DatabaseConnection): TaskStore {
           .get();
         return { ok: true, task: toTask(row) };
       } catch (error) {
-        return {
-          ok: false,
-          reason: isConstraintError(error) ? "constraint" : "unavailable",
-          message: describeError(error),
-        };
+        return writeFailure(error);
       }
     },
     update(id, input) {
@@ -130,7 +120,7 @@ export function createTaskStore({ db }: DatabaseConnection): TaskStore {
         const row = db.delete(tasks).where(eq(tasks.id, id)).returning().get();
         return row ? { ok: true } : { ok: false, reason: "not-found" };
       } catch (error) {
-        return { ok: false, reason: "unavailable", message: describeError(error) };
+        return { ok: false, reason: "unavailable", message: errorMessage(error) };
       }
     },
   };

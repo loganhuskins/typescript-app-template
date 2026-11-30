@@ -1,16 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
-import { parseEnv } from "./lib/env";
+import { loadConfig } from "./lib/env";
 
-const parsed = parseEnv(process.env);
-if (!parsed.ok) {
-  throw new Error(`Invalid environment:\n${parsed.errors.join("\n")}`);
-}
-const { e2ePort } = parsed.config;
+const loaded = loadConfig(process.env);
+if (!loaded.ok) throw new Error(loaded.error);
+const { e2ePort } = loaded.config;
 
 // The e2e server has its own port, database and build folder so it can run beside `pnpm dev`.
 // Set E2E_BASE_URL to run the same suite against an already running App (e.g. the container).
 const externalBaseUrl = process.env["E2E_BASE_URL"];
 const baseURL = externalBaseUrl ?? `http://localhost:${e2ePort}`;
+
+// The suite's own server has a throwaway database, so the empty-state check may clear it.
+// An external App keeps its data unless the caller opts in with E2E_RESET_DATA=1.
+if (!externalBaseUrl) process.env["E2E_RESET_DATA"] = "1";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,8 +25,8 @@ export default defineConfig({
   use: { baseURL },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    // Pixel 5 runs on Chromium. It starts after desktop, which owns the fresh-database checks.
-    { name: "mobile", use: { ...devices["Pixel 5"] }, dependencies: ["desktop"] },
+    // Pixel 5 runs on Chromium.
+    { name: "mobile", use: { ...devices["Pixel 5"] } },
   ],
   ...(externalBaseUrl
     ? {}

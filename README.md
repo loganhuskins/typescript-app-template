@@ -37,21 +37,22 @@ Run `pnpm check:full` before opening a pull request.
 
 ## Worktree workflow
 
-Feature work happens in one git worktree per issue, so the main checkout stays on a clean `main` (ADR 0003). `scripts/worktree-new <issue> <slug>` creates `.claude/worktrees/<issue>-<slug>` with its own dependencies and its own `PORT` and `E2E_PORT`. Push the branch and open a pull request whose body says `Closes #<issue>`. The full create-to-remove steps are in `docs/development/worktrees.md`.
+Feature work happens in one git worktree per issue, so the Integration checkout stays on a clean `main` (ADR 0003). `scripts/worktree-new <issue> <slug>` creates `.claude/worktrees/<issue>-<slug>` with its own dependencies and its own `PORT` and `E2E_PORT`. Push the branch and open a pull request whose body says `Closes #<issue>`. The full create-to-remove steps are in `docs/development/worktrees.md`.
 
 ## Scripts
 
-| Script                                                                  | Does                                                                                 |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `pnpm dev`, `pnpm build`, `pnpm start`                                  | Run, build and serve the App                                                         |
-| `pnpm check`                                                            | Format check, lint, typecheck and unit tests, while working                          |
-| `pnpm check:full`                                                       | `check`, then integration and e2e tests, the build and Fallow, before a pull request |
-| `pnpm format`, `pnpm lint:fix`                                          | Rewrite files (the checks never do)                                                  |
-| `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` | Tests (see below)                                                                    |
-| `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:studio`                 | Database (see below)                                                                 |
-| `pnpm health`                                                           | Call `/api/health` on the running App                                                |
-| `pnpm fallow`, `pnpm ast-grep`                                          | Code analysis (`docs/development/analysis.md`)                                       |
-| `pnpm init:project <name>`                                              | Rename a new App (see "Creating an App")                                             |
+| Script                                                                  | Does                                                                                                                       |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`, `pnpm build`, `pnpm start`                                  | Run, build and serve the App                                                                                               |
+| `pnpm check`                                                            | Format check, lint, typecheck and unit tests, while working                                                                |
+| `pnpm check:full`                                                       | `check`, then integration and e2e tests, the build and Fallow, before a pull request                                       |
+| `pnpm format`, `pnpm lint:fix`                                          | Rewrite files (the checks never do)                                                                                        |
+| `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` | Tests (see below)                                                                                                          |
+| `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:studio`                 | Database (see below)                                                                                                       |
+| `pnpm health`                                                           | Call `/api/health` on the running App                                                                                      |
+| `pnpm fallow`, `pnpm ast-grep`                                          | Code analysis (`docs/development/analysis.md`)                                                                             |
+| `pnpm check:container`                                                  | Build and start the compose stack, run e2e against it, recreate it, check the data survived (`docs/development/docker.md`) |
+| `pnpm init:project <name>`                                              | Rename a new App (see "Creating an App")                                                                                   |
 
 ## Example feature
 
@@ -65,8 +66,8 @@ Environment variables are parsed once by `lib/env.ts` with Zod; `.env.example` d
 
 ## Tests and health
 
-- `pnpm test:unit`: pure functions (Vitest). `pnpm test:integration`: real temporary SQLite files (Vitest, `*.integration.test.ts`). `pnpm test:e2e`: Playwright against its own server on `E2E_PORT` (default 3100), its own database (`data/e2e.db`) and build folder (`.next-e2e`), so it runs beside `pnpm dev`. The e2e server resets and migrates `data/e2e.db` at the start of every run. The suite runs at a desktop and a mobile viewport; the empty-state check runs only in the desktop project, which starts on the fresh database. `pnpm test` runs all three.
-- Set `E2E_BASE_URL` to run the e2e suite against an already running App instead.
+- `pnpm test:unit`: pure functions (Vitest). `pnpm test:integration`: real temporary SQLite files (Vitest, `*.integration.test.ts`). `pnpm test:e2e`: Playwright against its own server on `E2E_PORT` (default 3100), its own database (`data/e2e.db`) and build folder (`.next-e2e`), so it runs beside `pnpm dev`. The e2e server resets and migrates `data/e2e.db` at the start of every run. The suite runs at a desktop and a mobile viewport, and the empty-state check runs at both. `pnpm test` runs all three.
+- Set `E2E_BASE_URL` to run the e2e suite against an already running App instead (`pnpm check:container` does this against the Docker image). The empty-state check deletes Tasks only when `E2E_RESET_DATA=1`; see `docs/development/docker.md`.
 - `GET /api/health` runs `SELECT 1` and returns `200 {"status":"ok"}`, or `503` with the error. `pnpm health` calls it on the configured `PORT` and exits non-zero when unhealthy.
 
 ## Database
