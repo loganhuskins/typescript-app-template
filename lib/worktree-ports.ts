@@ -1,4 +1,4 @@
-export type WorktreePorts = { port: number; e2ePort: number };
+type WorktreePorts = { port: number; e2ePort: number };
 
 const FIRST_PORT = 3100;
 // 3100-3999 is 900 ports: the dev port takes the lower half, the e2e port the same offset in the upper half.

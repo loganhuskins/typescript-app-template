@@ -7,7 +7,7 @@ Both tools are pinned devDependencies. Evidence: the `research/fallow-ast-grep` 
 `pnpm fallow` finds unused files, exports, types and dependencies, duplicated code and overly complex functions. It exits non-zero on any error-level finding, and `pnpm check:full` and CI run it. Run it before opening a PR; fix the code rather than adding an ignore.
 
 - Config is `.fallowrc.json`, kept to what Fallow needs here:
-  - `entry`: `scripts/e2e-server.ts` is started by Playwright through a command string, which Fallow cannot see.
+  - `entry`: `scripts/e2e-server.ts` is started by Playwright through a command string and `scripts/worktree-ports.ts` by the `scripts/worktree-new` shell script; Fallow sees neither.
   - `ignorePatterns`: `.claude/**` is agent configuration, not App code.
   - `ignoreExports`: `components/ui/**` is shadcn/ui output; unused variants and exports are expected.
   - `ignoreDependencies`: `lucide-react` is the icon library shadcn components import when they are added; `shadcn` provides `tailwind.css`, imported from CSS, which Fallow does not follow.
