@@ -32,7 +32,7 @@ Run `pnpm check:full` before opening a pull request.
 1. On GitHub, choose "Use this template" and create a private repository named after your App (lowercase letters, digits and single hyphens, for example `my-app`). Clone it.
 2. Run `pnpm install --frozen-lockfile`, then `pnpm init:project <name>` with the same name. It replaces the Template's name in the package name (`package.json`), this README's title, the `AGENTS.md` title, the compose image names, the `op://` references in `secrets.op.env` and the page title (`app/layout.tsx`), and prints each changed line. It rejects a name that is not a valid package and image name, and fails if there is nothing left to rename. Review the output with `git diff`, then commit.
 3. CI checks that you did. In any repository whose name is not the Template's, the first CI step runs `git grep` for the Template's name and fails on any match. The exceptions, both in the Template only: `lib/init-project.ts` (the constant the script replaces) and `.github/workflows/ci.yml` (the check itself). The lockfile and docs never contain the name. The step is skipped in the Template.
-4. Remove the Example feature (next section).
+4. Remove the Example feature: follow `docs/development/removing-the-example-feature.md`.
 
 ## Worktree workflow
 
