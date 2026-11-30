@@ -29,7 +29,7 @@ Run `pnpm check:full` before opening a pull request. Scripts whose implementatio
 
 ## Example feature
 
-The Example feature is a to-do list of Tasks (`features/tasks/`, page at `/`). Today you can add a Task (title required, up to 120 characters; optional notes) and see the list, which survives reloads. Apply the schema first with `pnpm db:migrate`. The Task table is in `lib/schema.ts`; its migration is in `drizzle/`.
+The Example feature is a to-do list of Tasks (`features/tasks/`, page at `/`). You can add a Task (title required, up to 120 characters; optional notes), edit it, mark it done or open again, and delete it; the list survives reloads. Apply the schema first with `pnpm db:migrate`. The Task table is in `lib/schema.ts`; its migration is in `drizzle/`.
 
 ## Configuration
 

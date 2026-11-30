@@ -95,3 +95,65 @@ describe("Task store", () => {
     second.sqlite.close();
   });
 });
+
+function createOne(file: string, title = "Original", notes?: string) {
+  const connection = openMigrated(file);
+  const store = createTaskStore(connection);
+  const created = store.create(notes === undefined ? { title } : { title, notes });
+  if (!created.ok) return expect.unreachable();
+  return { connection, store, id: created.task.id };
+}
+
+describe("Task store update and delete", () => {
+  it("updates the title and notes of a Task", () => {
+    const { connection, store, id } = createOne("update.db", "Old", "old notes");
+    const result = store.update(id, { title: "New", notes: "new notes" });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.task).toMatchObject({ id, title: "New", notes: "new notes" });
+    connection.sqlite.close();
+  });
+
+  it("clears notes when the update has none", () => {
+    const { connection, store, id } = createOne("clear.db", "T", "something");
+    const result = store.update(id, { title: "T" });
+    if (result.ok) expect(result.task.notes).toBeUndefined();
+    else expect.unreachable();
+    connection.sqlite.close();
+  });
+
+  it("toggles a Task done and open again", () => {
+    const { connection, store, id } = createOne("toggle.db");
+    const done = store.setStatus(id, "done");
+    if (done.ok) expect(done.task.status).toBe("done");
+    else expect.unreachable();
+    const open = store.setStatus(id, "open");
+    if (open.ok) expect(open.task.status).toBe("open");
+    else expect.unreachable();
+    connection.sqlite.close();
+  });
+
+  it("reports a missing Task on update, status change and delete", () => {
+    const connection = openMigrated("missing.db");
+    const store = createTaskStore(connection);
+    expect(store.update(999, { title: "x" })).toEqual({ ok: false, reason: "not-found" });
+    expect(store.setStatus(999, "done")).toEqual({ ok: false, reason: "not-found" });
+    expect(store.delete(999)).toEqual({ ok: false, reason: "not-found" });
+    connection.sqlite.close();
+  });
+
+  it("returns a constraint failure when updating to a blank title", () => {
+    const { connection, store, id } = createOne("updconstraint.db");
+    const result = store.update(id, { title: "" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toBe("constraint");
+    connection.sqlite.close();
+  });
+
+  it("deletes a Task so it no longer lists", () => {
+    const { connection, store, id } = createOne("delete.db");
+    expect(store.delete(id)).toEqual({ ok: true });
+    expect(store.list()).toEqual({ ok: true, tasks: [] });
+    expect(store.delete(id)).toEqual({ ok: false, reason: "not-found" });
+    connection.sqlite.close();
+  });
+});
