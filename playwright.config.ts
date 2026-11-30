@@ -14,17 +14,23 @@ const baseURL = externalBaseUrl ?? `http://localhost:${e2ePort}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  // Tasks share one database, so tests run one at a time.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: Boolean(process.env["CI"]),
   retries: process.env["CI"] ? 1 : 0,
   reporter: process.env["CI"] ? "github" : "list",
   use: { baseURL },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // Pixel 5 runs on Chromium. It starts after desktop, which owns the fresh-database checks.
+    { name: "mobile", use: { ...devices["Pixel 5"] }, dependencies: ["desktop"] },
+  ],
   ...(externalBaseUrl
     ? {}
     : {
         webServer: {
-          command: `pnpm exec next dev --port ${e2ePort}`,
+          command: "node scripts/e2e-server.ts",
           url: `${baseURL}/api/health`,
           reuseExistingServer: false,
           timeout: 120_000,
@@ -32,6 +38,7 @@ export default defineConfig({
             DATABASE_PATH: "./data/e2e.db",
             NEXT_DIST_DIR: ".next-e2e",
             PORT: String(e2ePort),
+            E2E_PORT: String(e2ePort),
           },
         },
       }),
