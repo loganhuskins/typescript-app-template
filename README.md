@@ -27,4 +27,22 @@ pnpm check      # format check, lint, typecheck, unit tests
 
 Run `pnpm check:full` before opening a pull request. Scripts whose implementation lands in a later ticket fail with a message naming that ticket.
 
+## Configuration
+
+Environment variables are parsed once by `lib/env.ts` with Zod; `.env.example` documents each one. `pnpm dev` needs none. Scripts load an optional `.env.local`. In production (`NODE_ENV=production`) `DATABASE_PATH` is required, and the App refuses to start with a message naming any missing or invalid variable.
+
+## Tests and health
+
+- `pnpm test:unit`: pure functions (Vitest). `pnpm test:integration`: real temporary SQLite files (Vitest, `*.integration.test.ts`). `pnpm test:e2e`: Playwright against its own server on `E2E_PORT` (default 3100), its own database (`data/e2e.db`) and build folder (`.next-e2e`), so it runs beside `pnpm dev`. `pnpm test` runs all three.
+- Set `E2E_BASE_URL` to run the e2e suite against an already running App instead.
+- `GET /api/health` runs `SELECT 1` and returns `200 {"status":"ok"}`, or `503` with the error. `pnpm health` calls it on the configured `PORT` and exits non-zero when unhealthy.
+
+## Database
+
+`pnpm db:generate` writes migrations from `lib/schema.ts` into `drizzle/`, `pnpm db:migrate` applies them, `pnpm db:studio` opens Drizzle Studio on `DATABASE_PATH`. The connection (`lib/db.ts`) sets WAL, `foreign_keys = ON` and a 5 second `busy_timeout`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: frozen-lockfile install, format check, lint, typecheck, unit, integration and e2e tests, and the build.
+
 Agents and contributors: read `AGENTS.md`.
