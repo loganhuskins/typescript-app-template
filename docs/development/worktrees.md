@@ -1,0 +1,55 @@
+# Worktrees
+
+All feature work happens in one git worktree per issue (ADR 0003), so the Integration checkout stays on a clean `main` and several agents can work at once. Run every command from the worktree, not the Integration checkout.
+
+## Create
+
+```sh
+scripts/worktree-new <issue> <slug>
+```
+
+This makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main` (set `WORKTREE_BASE=origin/<branch>` to base it on another branch, such as a spec's integration branch). It then:
+
+- copies the gitignored files listed in `.worktreeinclude` (`.env`, `.env.local`),
+- writes `PORT` and `E2E_PORT` to the worktree's `.env.local`, replacing any copied from the Integration checkout, and
+- installs dependencies with the package manager the lockfile names.
+
+## Isolation
+
+Nothing is shared between worktrees, so no coordination is needed.
+
+- **Ports.** `deriveWorktreePorts` (`lib/worktree-ports.ts`) hashes the worktree's absolute path to a dev port (`PORT`) and an e2e port (`E2E_PORT`) in 3100-3999. They are fixed for that path and always differ. The Integration checkout uses the defaults: 3000 and 3100. Two paths can in theory hash to the same port; if one does, edit the port in `.env.local`.
+- **Databases.** `data/dev.db` (dev) and `data/e2e.db` (e2e) are relative to the worktree and gitignored. Integration tests use a fresh temporary file per suite.
+- **Build output.** `.next` (dev, build) and `.next-e2e` (e2e) live in the worktree.
+
+## Run
+
+```sh
+pnpm dev            # on this worktree's PORT
+pnpm test           # unit, integration, e2e (on E2E_PORT), beside a running pnpm dev
+pnpm check:full
+```
+
+The scripts load `.env.local` themselves.
+
+## Finish
+
+Commit, then push and open a PR whose body says `Closes #<issue>`:
+
+```sh
+git push -u origin HEAD:<issue>-<slug>
+gh pr create    # body: Closes #<issue>
+```
+
+Merge PRs with a merge commit, not a squash, so the cleanup safeguards below can tell the branch is merged.
+
+## Clean up
+
+After the PR merges, from the Integration checkout:
+
+```sh
+git worktree remove .claude/worktrees/<issue>-<slug>
+git branch -d <issue>-<slug>
+```
+
+Git guards the work: `git worktree remove` refuses a worktree with uncommitted changes, and `git branch -d` refuses an unmerged branch. There is no cleanup script. Do not pass `--force` or `-D` unless you mean to throw the work away.
