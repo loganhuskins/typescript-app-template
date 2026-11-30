@@ -28,6 +28,7 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 - `app/` routes and layouts (Server Components by default; Client Components only for interaction).
 - `components/ui/` shadcn/ui components; `lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
+- `features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions), and its components. Its table is in `lib/schema.ts`; the migrations are in `drizzle/`.
 
 ## Database and migrations
 
