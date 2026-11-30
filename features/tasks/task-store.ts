@@ -12,13 +12,13 @@ export type Task = {
   updatedAt: Date;
 } & ({ status: "open" } | { status: "done" });
 
-export type ListTasksResult = { ok: true; tasks: Task[] } | { ok: false; error: string };
+type ListTasksResult = { ok: true; tasks: Task[] } | { ok: false; error: string };
 
-export type CreateTaskResult =
+type CreateTaskResult =
   | { ok: true; task: Task }
   | { ok: false; reason: "constraint" | "unavailable"; message: string };
 
-export type TaskStore = {
+type TaskStore = {
   list(): ListTasksResult;
   create(input: TaskInput): CreateTaskResult;
 };

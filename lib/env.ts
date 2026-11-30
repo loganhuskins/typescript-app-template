@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-export type Config = {
+type Config = {
   databasePath: string;
   port: number;
   e2ePort: number;
 };
 
-export type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string[] };
+type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string[] };
 
 const DEV_DATABASE_PATH = "./data/dev.db";
 
