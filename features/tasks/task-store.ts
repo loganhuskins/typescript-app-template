@@ -1,7 +1,7 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDatabase, type DatabaseConnection } from "../../lib/db.ts";
 import { tasks } from "../../lib/schema.ts";
-import type { TaskInput } from "./task-input.ts";
+import type { TaskInput, TaskStatus } from "./task-input.ts";
 
 /** A Task is open or done; the status says which. */
 export type Task = {
@@ -18,9 +18,24 @@ type CreateTaskResult =
   | { ok: true; task: Task }
   | { ok: false; reason: "constraint" | "unavailable"; message: string };
 
+/** Result of changing an existing Task; `not-found` means no Task has that id. */
+type UpdateTaskResult =
+  | { ok: true; task: Task }
+  | { ok: false; reason: "not-found" }
+  | { ok: false; reason: "constraint" | "unavailable"; message: string };
+
+type DeleteTaskResult =
+  | { ok: true }
+  | { ok: false; reason: "not-found" }
+  | { ok: false; reason: "unavailable"; message: string };
+
 type TaskStore = {
   list(): ListTasksResult;
   create(input: TaskInput): CreateTaskResult;
+  /** Replace a Task's title and notes; notes left out are cleared. */
+  update(id: number, input: TaskInput): UpdateTaskResult;
+  setStatus(id: number, status: TaskStatus): UpdateTaskResult;
+  delete(id: number): DeleteTaskResult;
 };
 
 type TaskRow = typeof tasks.$inferSelect;
@@ -61,6 +76,24 @@ export function getTaskStore(): TaskStore {
 
 /** The only module that reads or writes the Task table. */
 export function createTaskStore({ db }: DatabaseConnection): TaskStore {
+  function change(id: number, values: Partial<typeof tasks.$inferInsert>): UpdateTaskResult {
+    try {
+      const row = db
+        .update(tasks)
+        .set({ ...values, updatedAt: new Date() })
+        .where(eq(tasks.id, id))
+        .returning()
+        .get();
+      return row ? { ok: true, task: toTask(row) } : { ok: false, reason: "not-found" };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: isConstraintError(error) ? "constraint" : "unavailable",
+        message: describeError(error),
+      };
+    }
+  }
+
   return {
     list() {
       try {
@@ -84,6 +117,20 @@ export function createTaskStore({ db }: DatabaseConnection): TaskStore {
           reason: isConstraintError(error) ? "constraint" : "unavailable",
           message: describeError(error),
         };
+      }
+    },
+    update(id, input) {
+      return change(id, { title: input.title, notes: input.notes ?? null });
+    },
+    setStatus(id, status) {
+      return change(id, { status });
+    },
+    delete(id) {
+      try {
+        const row = db.delete(tasks).where(eq(tasks.id, id)).returning().get();
+        return row ? { ok: true } : { ok: false, reason: "not-found" };
+      } catch (error) {
+        return { ok: false, reason: "unavailable", message: describeError(error) };
       }
     },
   };

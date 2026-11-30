@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { NOTES_MAX_LENGTH, parseTaskInput, TITLE_MAX_LENGTH } from "./task-input";
+import {
+  NOTES_MAX_LENGTH,
+  parseTaskId,
+  parseTaskInput,
+  parseTaskStatus,
+  TITLE_MAX_LENGTH,
+} from "./task-input";
+
+describe("parseTaskId", () => {
+  it("accepts a positive integer given as form text", () => {
+    expect(parseTaskId("12")).toEqual({ ok: true, id: 12 });
+  });
+
+  it.each(["", "abc", "0", "-1", "1.5", null, undefined])("rejects %j", (raw) => {
+    expect(parseTaskId(raw).ok).toBe(false);
+  });
+});
+
+describe("parseTaskStatus", () => {
+  it("accepts open and done and nothing else", () => {
+    expect(parseTaskStatus("open")).toEqual({ ok: true, status: "open" });
+    expect(parseTaskStatus("done")).toEqual({ ok: true, status: "done" });
+    expect(parseTaskStatus("finished").ok).toBe(false);
+    expect(parseTaskStatus(null).ok).toBe(false);
+  });
+});
 
 describe("parseTaskInput", () => {
   it("accepts a title and trims it", () => {

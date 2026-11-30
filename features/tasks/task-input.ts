@@ -1,4 +1,26 @@
 import { z } from "zod";
+import { TASK_STATUSES } from "../../lib/schema.ts";
+
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+const taskIdSchema = z.coerce.number().int().positive();
+const taskStatusSchema = z.enum(TASK_STATUSES);
+
+export type ParseTaskIdResult = { ok: true; id: number } | { ok: false };
+export type ParseTaskStatusResult = { ok: true; status: TaskStatus } | { ok: false };
+
+/** Validate a Task id submitted as form text. */
+export function parseTaskId(raw: unknown): ParseTaskIdResult {
+  if (typeof raw !== "string" || raw.trim() === "") return { ok: false };
+  const parsed = taskIdSchema.safeParse(raw);
+  return parsed.success ? { ok: true, id: parsed.data } : { ok: false };
+}
+
+/** Validate a Task status submitted as form text. */
+export function parseTaskStatus(raw: unknown): ParseTaskStatusResult {
+  const parsed = taskStatusSchema.safeParse(raw);
+  return parsed.success ? { ok: true, status: parsed.data } : { ok: false };
+}
 
 export const TITLE_MAX_LENGTH = 120;
 export const NOTES_MAX_LENGTH = 2000;
