@@ -14,8 +14,7 @@ All dependencies are pinned to exact versions.
 
 ## Prerequisites
 
-- Node 26.13.1 (see `.nvmrc`)
-- pnpm 12.23.0 (the `packageManager` field; enable it with Corepack or install it directly). Every command below assumes `pnpm` is on your `PATH`.
+- Node 26.13.1 (see `.nvmrc`) and pnpm 12.23.0 (the `packageManager` field). `mise.toml` pins both: run `mise install`, or enable pnpm with Corepack or install the versions directly. Every command below assumes `pnpm` is on your `PATH`.
 - Docker with Compose, only for the Docker section
 
 ## Quick start
@@ -23,7 +22,7 @@ All dependencies are pinned to exact versions.
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev        # http://localhost:3000, needs no .env file
-pnpm check      # format check, lint, typecheck, unit tests
+pnpm check      # format check, lint, glossary check, typecheck, unit tests
 ```
 
 Run `pnpm check:full` before opening a pull request.
@@ -44,7 +43,7 @@ Feature work happens in one git worktree per issue, so the Integration checkout 
 | Script                                                                  | Does                                                                                                                       |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`, `pnpm build`, `pnpm start`                                  | Run, build and serve the App                                                                                               |
-| `pnpm check`                                                            | Format check, lint, typecheck and unit tests, while working                                                                |
+| `pnpm check`                                                            | Format check, lint, glossary check, typecheck and unit tests, while working                                                |
 | `pnpm check:full`                                                       | `check`, then integration and e2e tests, the build and Fallow, before a pull request                                       |
 | `pnpm format`, `pnpm lint:fix`                                          | Rewrite files (the checks never do)                                                                                        |
 | `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` | Tests (see below)                                                                                                          |

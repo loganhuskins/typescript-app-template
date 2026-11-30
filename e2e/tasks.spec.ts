@@ -82,7 +82,7 @@ async function addTask(page: Page, title: string, notes = "") {
   await expect(page.getByRole("list", { name: "Tasks" })).toContainText(title);
 }
 
-function itemFor(page: Page, title: string) {
+function rowFor(page: Page, title: string) {
   return page.getByRole("listitem").filter({ hasText: title });
 }
 
@@ -91,63 +91,63 @@ test("edits a Task's title and notes, confirmed after a reload", async ({ page }
   const renamed = `Edited (${testInfo.project.name})`;
   await addTask(page, title, "before");
 
-  await itemFor(page, title).getByRole("button", { name: /^Edit/ }).click();
+  await rowFor(page, title).getByRole("button", { name: /^Edit/ }).click();
   await page.getByLabel("Edit title").fill(renamed);
   await page.getByLabel("Edit notes").fill("after");
   await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByRole("status").filter({ hasText: "Task saved" })).toBeVisible();
-  await expect(itemFor(page, renamed)).toContainText("after");
+  await expect(rowFor(page, renamed)).toContainText("after");
 
   await page.reload();
-  await expect(itemFor(page, renamed)).toContainText("after");
-  await expect(itemFor(page, title)).toHaveCount(0);
+  await expect(rowFor(page, renamed)).toContainText("after");
+  await expect(rowFor(page, title)).toHaveCount(0);
 });
 
 test("shows a validation error when an edit blanks the title", async ({ page }, testInfo) => {
   const title = `Keep me (${testInfo.project.name})`;
   await addTask(page, title);
 
-  await itemFor(page, title).getByRole("button", { name: /^Edit/ }).click();
+  await rowFor(page, title).getByRole("button", { name: /^Edit/ }).click();
   await page.getByLabel("Edit title").fill("  ");
   await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByText("Title is required")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.reload();
-  await expect(itemFor(page, title)).toBeVisible();
+  await expect(rowFor(page, title)).toBeVisible();
 });
 
 test("marks a Task done and open again, confirmed after a reload", async ({ page }, testInfo) => {
   const title = `Toggle me (${testInfo.project.name})`;
   await addTask(page, title);
 
-  await itemFor(page, title)
+  await rowFor(page, title)
     .getByRole("button", { name: /^Mark done/ })
     .click();
   await expect(page.getByRole("status").filter({ hasText: "Task marked done" })).toBeVisible();
-  await expect(itemFor(page, title)).toContainText("Done");
+  await expect(rowFor(page, title)).toContainText("Done");
   await page.reload();
-  await expect(itemFor(page, title)).toContainText("Done");
+  await expect(rowFor(page, title)).toContainText("Done");
 
-  await itemFor(page, title)
+  await rowFor(page, title)
     .getByRole("button", { name: /^Reopen/ })
     .click();
   await expect(page.getByRole("status").filter({ hasText: "Task reopened" })).toBeVisible();
   await page.reload();
-  await expect(itemFor(page, title)).toContainText("Open");
+  await expect(rowFor(page, title)).toContainText("Open");
 });
 
 test("deletes a Task, confirmed after a reload", async ({ page }, testInfo) => {
   const title = `Delete me (${testInfo.project.name})`;
   await addTask(page, title);
 
-  await itemFor(page, title)
+  await rowFor(page, title)
     .getByRole("button", { name: /^Delete/ })
     .click();
   await expect(page.getByRole("status").filter({ hasText: "Task deleted" })).toBeVisible();
-  await expect(itemFor(page, title)).toHaveCount(0);
+  await expect(rowFor(page, title)).toHaveCount(0);
 
   await page.reload();
-  await expect(itemFor(page, title)).toHaveCount(0);
+  await expect(rowFor(page, title)).toHaveCount(0);
 });
