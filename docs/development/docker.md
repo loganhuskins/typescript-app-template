@@ -31,7 +31,7 @@ The script runs the deployment shape end to end, in its own compose project (`ap
 
 1. `docker compose up --build --wait` on a fresh volume: migrate runs, the App starts and reports healthy.
 2. The e2e suite against it: `E2E_BASE_URL=<url> E2E_RESET_DATA=1 pnpm test:e2e`.
-3. Inserts a marker Task, recreates the containers keeping the volume (migrate runs again on the persisted data), and asserts the marker is still listed.
+3. Writes a marker row to its own `container_check` table, recreates the containers keeping the volume (migrate runs again on the persisted data), and asserts the row is still there. It touches no feature's table, so it keeps working after the Example feature is removed.
 
 To run the suite against a container you started yourself, set only the base URL: `E2E_BASE_URL=http://localhost:3000 pnpm test:e2e`. The suite creates its own Tasks and works with any existing data. Its empty-state check needs an empty list, so it deletes every Task only when `E2E_RESET_DATA=1` is set; otherwise it skips itself when Tasks exist. Set that only for data you can lose. The suite's own server (no `E2E_BASE_URL`) sets it automatically, because its database is thrown away each run. That is how the empty state is checked at both the desktop and the mobile viewport.
 
