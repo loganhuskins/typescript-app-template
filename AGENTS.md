@@ -42,6 +42,11 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 - Test behaviour through public seams: the browser (Playwright), the data module with a real temporary SQLite file (Vitest), and pure functions (Vitest unit). No mocks.
 - Write the test first and watch it fail.
 
+## DevTools MCP
+
+- Use the `next-devtools` MCP (configured in `.mcp.json` and `.codex/config.toml`) to inspect the running dev server: runtime errors, routes, compilation issues. Call `nextjs_index` first to learn your worktree's port, then `nextjs_call`.
+- Load a page in a browser before calling `get_errors` or `get_page_metadata`; they need a browser session. Setup and verification: `docs/development/devtools-mcp.md`.
+
 ## Agent skills
 
 ### Issue tracker
@@ -72,6 +77,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 ## More detail
 
 - `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
+- `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/adr/`: architecture decisions.
 
 <!-- BEGIN:nextjs-agent-rules -->
