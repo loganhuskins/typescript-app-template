@@ -24,7 +24,7 @@ docker compose down --volumes     # stop and delete the data
 
 ## Release the image
 
-Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. For a `0.x` release `docker/metadata-action` skips the `1`-style major tag, so `v0.1.0` yields `0.1.0`, `0.1` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
+Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. `v0.1.0` yields `0.1.0`, `0.1`, `0` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
 
 The package is created private and linked to the repository, so it inherits the repository's access. Never make it public. Pulling it needs a login: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin` with a token that has `read:packages`.
 
