@@ -17,7 +17,7 @@ The one allowed override is `model: "opus"` on `implementer`, for a ticket too h
 
 ## Worktrees and branches
 
-Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code picks the worktree's folder, and it is not always under `.claude/worktrees/`: in #20 it made a sibling folder, `../<repo>.agent-<id>`, next to the Integration checkout. Find yours with `git rev-parse --show-toplevel`, never assume the path. The worktree may lack `node_modules`, the Playwright browser and the files in `.worktreeinclude`, so run `pnpm install --frozen-lockfile`, `pnpm exec playwright install chromium` and `scripts/doctor` first. Each implementer pushes its work to a branch named `<issue>-<slug>`.
+Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code picks the worktree's folder, and it is not always under `.claude/worktrees/`: it can be a sibling folder, `../<repo>.agent-<id>`, next to the Integration checkout. Find yours with `git rev-parse --show-toplevel`, never assume the path. The worktree may lack `node_modules`, the Playwright browser and the files in `.worktreeinclude`, so run `pnpm install --frozen-lockfile`, `pnpm exec playwright install chromium` and `scripts/doctor` first. Each implementer pushes its work to a branch named `<issue>-<slug>`.
 
 ## A single issue
 

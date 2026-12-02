@@ -38,9 +38,12 @@ mv "$path/.env.local.tmp" "$path/.env.local"
 # Install dependencies and the Playwright browser. If the install fails, the doctor names the broken tool.
 cd "$path"
 pnpm install --frozen-lockfile >&2 || { scripts/doctor >&2; exit 1; }
-pnpm exec playwright install chromium >&2
+pnpm exec playwright install chromium >&2 || { scripts/doctor >&2; exit 1; }
 
-# Check the machine. The worktree stays in place when a check fails; fix it and rerun scripts/doctor there.
-scripts/doctor >&2
+# Check the machine. The path is printed either way; a failed check makes the exit status non-zero.
+# The worktree stays in place; fix the machine and rerun scripts/doctor there.
+status=0
+scripts/doctor >&2 || status=$?
 
 echo "$path"
+exit "$status"

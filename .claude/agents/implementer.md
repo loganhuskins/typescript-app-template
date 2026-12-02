@@ -13,7 +13,7 @@ The worktree isolation guard refuses chained commands and commands that name `.g
 
 1. Base your branch on the integration branch your brief names: `git checkout -B <n>-<slug> origin/<integration-branch>`.
 2. Read the ticket with `gh issue view <n> --comments`, then the spec and notes it points to. Use the vocabulary in `GLOSSARY.md` and respect `docs/adr/`.
-3. Install dependencies if `node_modules` is missing, then run `pnpm exec playwright install chromium` and `scripts/doctor`.
+3. Install dependencies if `node_modules` is missing. Then always run `pnpm exec playwright install chromium`, then `scripts/doctor`, and fix what it reports.
 4. Call the Skill tool with `tdd` to build the ticket.
 5. Run the gate in `docs/agents/delegation.md` until it exits 0.
 6. Merge the integration branch tip into your branch, then rerun the gate.

@@ -4,9 +4,10 @@
 # A shell script, so it still runs when node or pnpm is the broken tool.
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 setup_url="https://mise.jdx.dev/getting-started.html"
+mise_fix="run 'mise install' and activate mise in your shell so its tools come first on PATH ($setup_url)"
 failures=0
 
 pass() { echo "ok    $1"; }
@@ -36,14 +37,14 @@ check_mise() {
 
 check_node() {
   if ! command -v node >/dev/null; then
-    fail "node is not on PATH" "run 'mise install' and activate mise in your shell ($setup_url)"
+    fail "node is not on PATH" "$mise_fix"
     return
   fi
   local actual
   actual="$(node --version)"
   if [[ "$actual" != "v$expected_node" ]]; then
     fail "node is $actual at $(command -v node), engines.node wants $expected_node" \
-      "run 'mise install' and activate mise in your shell so its node comes first on PATH ($setup_url)"
+      "$mise_fix"
     return
   fi
   pass "node $actual"
@@ -53,18 +54,18 @@ pnpm_ok=false
 
 check_pnpm() {
   if ! command -v pnpm >/dev/null; then
-    fail "pnpm is not on PATH" "run 'mise install' and activate mise in your shell ($setup_url)"
+    fail "pnpm is not on PATH" "$mise_fix"
     return
   fi
   local actual
   if ! actual="$(pnpm --version 2>&1)"; then
     fail "pnpm at $(command -v pnpm) does not start: $(echo "$actual" | head -n 1)" \
-      "run 'mise install' and activate mise in your shell so its pnpm comes first on PATH ($setup_url)"
+      "$mise_fix"
     return
   fi
   if [[ "$actual" != "$expected_pnpm" ]]; then
     fail "pnpm is $actual at $(command -v pnpm), packageManager wants $expected_pnpm" \
-      "run 'mise install' and activate mise in your shell so its pnpm comes first on PATH ($setup_url)"
+      "$mise_fix"
     return
   fi
   pnpm_ok=true
