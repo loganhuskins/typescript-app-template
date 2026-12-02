@@ -1,7 +1,7 @@
 # Fails on a name this repo declares that uses a term GLOSSARY.md lists as _Avoid_: name the thing
 # with its glossary term instead. Only declarations are checked (variables, functions, parameters,
 # classes, types, properties, methods), so a library's own names (`testInfo.project`,
-# `toBeInstanceOf`) pass. Single-word terms only; lib/glossary-avoided-terms.test.ts keeps the
+# `toBeInstanceOf`) pass. Single-word terms only; src/lib/glossary-avoided-terms.test.ts keeps the
 # regex equal to the glossary's list. Silence a name you cannot change with
 # `// ast-grep-ignore: glossary-avoided-terms` on the line above it.
 id: glossary-avoided-terms

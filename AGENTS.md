@@ -4,7 +4,7 @@ The Template: a private starting point for self-hosted TypeScript web apps (see 
 
 ## Stack
 
-Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (strict), Tailwind 4, shadcn/ui, Zod 4, SQLite via Drizzle and better-sqlite3, Vitest, Playwright, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome (ADR 0002).
+Node 26 (`engines.node` in `package.json`, pinned locally by `mise.toml`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (strict), Tailwind 4, shadcn/ui, Zod 4, SQLite via Drizzle and better-sqlite3, Vitest, Playwright, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome (ADR 0002).
 
 ## Working rules
 
@@ -16,19 +16,22 @@ Node 26 (`.nvmrc`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (st
 
 ## Scripts
 
-- `pnpm check` while working: format check, lint, glossary check (ast-grep), typecheck, unit tests.
+- `pnpm check` while working: format check, lint, glossary check (`pnpm lint:glossary`, ast-grep), typecheck, unit tests.
 - `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
-- `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
+- Tool config paths live in the scripts: `pnpm fallow` and `pnpm db:*` pass `--config`, and `pnpm lint:glossary` passes `-c config/ast-grep/sgconfig.yml`. Run tools through these scripts.
+- `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `src/lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
 - Fallow (`pnpm fallow`, part of `check:full`): run it after adding, moving or deleting files or exports to catch dead code, duplication and complexity; fix findings instead of ignoring them. ast-grep (`pnpm ast-grep`): use it for structural search and codebase-wide rewrites instead of regex; `pnpm check` runs its rule that rejects names using a GLOSSARY.md _Avoid_ term. Both are described in `docs/development/analysis.md`.
-- Integration tests are `*.integration.test.ts` (own config, `pnpm test:integration`); e2e specs live in `e2e/`.
+- Integration tests are `*.integration.test.ts` (the `integration` project in `vitest.config.ts`, `pnpm test:integration`); e2e specs live in `e2e/`.
 
 ## Code organisation
 
-- `app/` routes and layouts (Server Components by default; Client Components only for interaction).
-- `components/ui/` shadcn/ui components; `lib/` shared helpers.
+- The root holds only files a tool requires there. A new tool config goes in `config/` when its CLI accepts a path; editor-discovered configs (`.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `playwright.config.ts`) stay at the root.
+- `src/` holds the App code, `config/` holds tool config (`drizzle.config.ts`, `.fallowrc.json`, `ast-grep/`), and `deploy/` holds the image and compose files.
+- `src/app/` routes and layouts (Server Components by default; Client Components only for interaction).
+- `src/components/ui/` shadcn/ui components; `src/lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
-- `features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions for create, edit, status change and delete; the store returns an explicit `not-found` result for a missing Task), and its components (`task-row.tsx` is the per-Task client component; `task-feedback.tsx` is the live region that reports outcomes). Its table is in `lib/schema.ts`; the migrations are in `drizzle/`.
+- `src/features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions for create, edit, status change and delete; the store returns an explicit `not-found` result for a missing Task), and its components (`task-row.tsx` is the per-Task client component; `task-feedback.tsx` is the live region that reports outcomes). Its table is in `src/lib/schema.ts`; the migrations are in `drizzle/`.
 
 ## Database and migrations
 
@@ -75,7 +78,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 
 ## More detail
 
-- `docs/development/docker.md`: the production image, `compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, releasing to GHCR (`.github/workflows/release.yml`, tag `v*`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows). Image contents: `Dockerfile` and `.dockerignore`; run the e2e suite against it with `E2E_BASE_URL`.
+- `docs/development/docker.md`: the production image, `deploy/compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, releasing to GHCR (`.github/workflows/release.yml`, tag `v*`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows). Image contents: `deploy/Dockerfile` and `deploy/Dockerfile.dockerignore` (the build context is the repo root); run the e2e suite against it with `E2E_BASE_URL`.
 - `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.

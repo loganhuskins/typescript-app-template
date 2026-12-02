@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
-import { checkoutPortDefaults } from "./lib/checkout-ports";
-import { loadConfig } from "./lib/env";
+import { checkoutPortDefaults } from "./src/lib/checkout-ports";
+import { loadConfig } from "./src/lib/env";
 
 const loaded = loadConfig(process.env, checkoutPortDefaults(process.cwd()));
 if (!loaded.ok) throw new Error(loaded.error);

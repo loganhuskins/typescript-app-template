@@ -1,10 +1,12 @@
 # Docker and deployment
 
-The production image is built by `Dockerfile` (multi-stage, `node:26-slim`, Next.js standalone output) and run by `compose.yaml`. Development, tests and CI need neither 1Password nor a running container.
+The production image is built by `deploy/Dockerfile` (multi-stage, `node:26-slim`, Next.js standalone output) and run by `deploy/compose.yaml`. Development, tests and CI need neither 1Password nor a running container.
+
+Every deploy file lives in `deploy/`, but the build context is the repo root: `docker build --file deploy/Dockerfile .`. BuildKit reads the ignore rules from `deploy/Dockerfile.dockerignore` because it sits next to the Dockerfile and carries its name. The compose commands below run from the repo root with `export COMPOSE_FILE=deploy/compose.yaml` (or `-f deploy/compose.yaml` on each command). Compose then treats `deploy/` as the project directory, so it reads a `.env` file for `${VAR}` substitution from `deploy/`; pass `--env-file .env` to use one at the root.
 
 ## What the image holds
 
-- Next.js standalone server (`server.js`, `.next/static`) with its own traced dependencies, `drizzle/` migrations, and for the migrate step only `scripts/migrate.ts`, `scripts/load-config.ts`, `lib/checkout-ports.ts`, `lib/db.ts`, `lib/env.ts`, `lib/error-message.ts`, `lib/worktree-ports.ts` and the packages they need: `drizzle-orm`, `better-sqlite3`, `zod` and their dependencies (the `migrate-deps` stage in `Dockerfile` picks them out of a production install). No test files, `.env` files, credentials, test data or dev dependencies (`.dockerignore` keeps them out of the build context). This halves the image (about 1.0 GB to 0.5 GB). If `scripts/migrate.ts` or those `lib/` files import something new, add the file to the `COPY` line and the package to `ROOTS` in `Dockerfile`; `pnpm check:container` fails if you forget.
+- Next.js standalone server (`server.js`, `.next/static`) with its own traced dependencies, `drizzle/` migrations, and for the migrate step only `scripts/migrate.ts`, `scripts/load-config.ts`, `src/lib/checkout-ports.ts`, `src/lib/db.ts`, `src/lib/env.ts`, `src/lib/error-message.ts`, `src/lib/worktree-ports.ts` and the packages they need: `drizzle-orm`, `better-sqlite3`, `zod` and their dependencies (the `migrate-deps` stage in `deploy/Dockerfile` picks them out of a production install). No test files, `.env` files, credentials, test data or dev dependencies (`deploy/Dockerfile.dockerignore` keeps them out of the build context). This halves the image (about 1.0 GB to 0.5 GB). If `scripts/migrate.ts` or those `src/lib/` files import something new, add the file to the `COPY` line and the package to `ROOTS` in `deploy/Dockerfile`; `pnpm check:container` fails if you forget.
 - Runs as the non-root `node` user. `/data` is owned by that user and is the volume mount point.
 - `HEALTHCHECK` calls `GET /api/health` on the container's `PORT`.
 - Configuration comes only from env: `NODE_ENV=production`, `PORT` (default 3000) and `DATABASE_PATH` (default `/data/app.db`). Override them at run time.
@@ -35,17 +37,17 @@ The script runs the deployment shape end to end, in its own compose project (`ap
 
 To run the suite against a container you started yourself, set only the base URL: `E2E_BASE_URL=http://localhost:3000 pnpm test:e2e`. The suite creates its own Tasks and works with any existing data. Its empty-state check needs an empty list, so it deletes every Task only when `E2E_RESET_DATA=1` is set; otherwise it skips itself when Tasks exist. Set that only for data you can lose. The suite's own server (no `E2E_BASE_URL`) sets it automatically, because its database is thrown away each run. That is how the empty state is checked at both the desktop and the mobile viewport.
 
-The check is not in CI. The `docker` job only builds the image, with no Node, pnpm or Playwright set up; adding the check would mean installing dependencies and a browser there too, roughly doubling that job, for a path the release workflow's image already shares. Run it locally before changing the `Dockerfile`, `compose.yaml` or `scripts/migrate.ts`.
+The check is not in CI. The `docker` job only builds the image, with no Node, pnpm or Playwright set up; adding the check would mean installing dependencies and a browser there too, roughly doubling that job, for a path the release workflow's image already shares. Run it locally before changing `deploy/Dockerfile`, `deploy/Dockerfile.dockerignore`, `deploy/compose.yaml` or `scripts/migrate.ts`.
 
 ## Release the image
 
-Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. The tag rules are listed explicitly in the workflow, with `flavor: latest=false`, because `docker/metadata-action`'s defaults on a tag push produce the raw ref (`v1.2.3`) and `latest`, and none of the `1.2`, `1` or `sha-` tags; the explicit list is what yields exactly the four tags. `v0.1.0` yields `0.1.0`, `0.1`, `0` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
+Push a semver tag: `git tag v1.2.3 && git push origin v1.2.3`. `.github/workflows/release.yml` builds the image with `context: .` and `file: deploy/Dockerfile` and pushes it to `ghcr.io/<owner>/<repo>`, where the name is `github.repository` lowercased (GHCR requires lowercase; no workflow hardcodes an owner or repository). Tags are `1.2.3`, `1.2`, `1` and `sha-<short>`; there is no `latest`. The tag rules are listed explicitly in the workflow, with `flavor: latest=false`, because `docker/metadata-action`'s defaults on a tag push produce the raw ref (`v1.2.3`) and `latest`, and none of the `1.2`, `1` or `sha-` tags; the explicit list is what yields exactly the four tags. `v0.1.0` yields `0.1.0`, `0.1`, `0` and `sha-<short>`. The workflow authenticates with `GITHUB_TOKEN` only (`packages: write` on the publish job, `contents: read` elsewhere) and writes the digest to the run summary.
 
 The package is created private and linked to the repository, so it inherits the repository's access. Never make it public. Pulling it needs a login: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin` with a token that has `read:packages`.
 
 ## Pin an image in an external deployment
 
-An external compose file references the published image by exact tag or digest, never `latest`: `image: ghcr.io/<owner>/<repo>:1.2.3` or `image: ghcr.io/<owner>/<repo>@sha256:<digest>`. The digest is in the release run summary, or from `docker buildx imagetools inspect ghcr.io/<owner>/<repo>:1.2.3`. A digest is immutable; a tag is easier to read. Keep the `migrate` plus `app` shape from `compose.yaml`, with `image:` instead of `build:`. For example, `migrate` and `app` share one pinned image:
+An external compose file references the published image by exact tag or digest, never `latest`: `image: ghcr.io/<owner>/<repo>:1.2.3` or `image: ghcr.io/<owner>/<repo>@sha256:<digest>`. The digest is in the release run summary, or from `docker buildx imagetools inspect ghcr.io/<owner>/<repo>:1.2.3`. A digest is immutable; a tag is easier to read. Keep the `migrate` plus `app` shape from `deploy/compose.yaml`, with `image:` instead of `build:`. For example, `migrate` and `app` share one pinned image:
 
 ```yaml
 x-image: &image ghcr.io/<owner>/<repo>@sha256:<digest>
@@ -65,7 +67,7 @@ volumes:
   data:
 ```
 
-Check `compose.yaml` for the exact `migrate` command and environment, and copy them.
+Check `deploy/compose.yaml` for the exact `migrate` command and environment, and copy them.
 
 ## Back up and restore SQLite
 
@@ -94,10 +96,10 @@ docker compose up -d
 
 ## Secrets with 1Password
 
-The App has no secrets today beyond configuration, but production secrets must never touch disk or git. `secrets.op.env` is a committed template of `op://` references. Resolve it at deploy time with the 1Password CLI, which injects values into the process environment only:
+The App has no secrets today beyond configuration, but production secrets must never touch disk or git. `deploy/secrets.op.env` is a committed template of `op://` references. Resolve it at deploy time with the 1Password CLI, which injects values into the process environment only:
 
 ```sh
-op run --env-file=secrets.op.env -- docker compose up -d
+op run --env-file=deploy/secrets.op.env -- docker compose up -d
 ```
 
-Compose substitutes `${VAR}` from that environment (see `compose.yaml`). Add a line to `secrets.op.env` and a matching `environment:` entry in `compose.yaml` for each new secret. Nothing in development, tests or CI calls `op`.
+Compose substitutes `${VAR}` from that environment (see `deploy/compose.yaml`). Add a line to `deploy/secrets.op.env` and a matching `environment:` entry in `deploy/compose.yaml` for each new secret. Nothing in development, tests or CI calls `op`.

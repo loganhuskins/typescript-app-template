@@ -4,7 +4,7 @@ The Next.js DevTools MCP (`next-devtools-mcp`) lets a coding agent read the runn
 
 ## Configuration
 
-Two committed files run the same pinned server through `npx`, with telemetry off (`NEXT_TELEMETRY_DISABLED=1`). Claude Code reads `.mcp.json`; Codex does not, so it has its own `.codex/config.toml`. Bump the version in both files in the same commit (`lib/mcp-config.test.ts` fails if they differ).
+Two committed files run the same pinned server through `npx`, with telemetry off (`NEXT_TELEMETRY_DISABLED=1`). Claude Code reads `.mcp.json`; Codex does not, so it has its own `.codex/config.toml`. Bump the version in both files in the same commit (`src/lib/mcp-config.test.ts` fails if they differ).
 
 - `.mcp.json`: Claude Code, project scope.
 - `.codex/config.toml`: Codex, project scope.

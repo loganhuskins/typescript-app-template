@@ -47,7 +47,7 @@ type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string
  * Parse an env object into a typed config. Pure: pass `process.env` at the edge.
  * Production (NODE_ENV=production) requires DATABASE_PATH; anything else is development.
  * An empty string counts as invalid, not unset. `portDefaults` replaces 3000/3100 when the
- * ports are unset (see `lib/checkout-ports.ts`).
+ * ports are unset (see `src/lib/checkout-ports.ts`).
  */
 export function parseEnv(
   env: Record<string, string | undefined>,

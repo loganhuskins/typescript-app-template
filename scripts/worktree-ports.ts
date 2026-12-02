@@ -1,5 +1,5 @@
 // Prints the .env.local lines for a worktree: node scripts/worktree-ports.ts <absolute-worktree-path>
-import { deriveWorktreePorts } from "../lib/worktree-ports.ts";
+import { deriveWorktreePorts } from "../src/lib/worktree-ports.ts";
 
 const path = process.argv[2];
 if (!path) {

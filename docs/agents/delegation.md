@@ -23,7 +23,7 @@ Implementers are Agent calls with `isolation: "worktree"`, run in the background
 
 The integration branch lives in its own worktree, `.claude/worktrees/<spec>-integration`, and the Integration checkout stays on `main`. The merger works there.
 
-The gate is `pnpm check:full` exiting 0, plus `pnpm check:container` when `Dockerfile`, `compose.yaml` or `.dockerignore` change. Implementers run it before pushing; the merger runs it before pushing the integration branch. Evidence of each acceptance criterion goes in a comment on its ticket.
+The gate is `pnpm check:full` exiting 0, plus `pnpm check:container` when a file in `deploy/` changes. Implementers run it before pushing; the merger runs it before pushing the integration branch. Evidence of each acceptance criterion goes in a comment on its ticket.
 
 Machine-wide commands are shared by every worktree, so the `PreToolUse` Bash hook (`.claude/hooks/check-bash.mjs`) denies `docker builder|system|volume prune` and `pkill -f <bare word>`. Remove what you created (`docker rm`, `docker compose down`) and kill by PID.
 
