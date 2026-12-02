@@ -6,9 +6,9 @@ export const RENAMED_FILES = [
   "package.json",
   "README.md",
   "AGENTS.md",
-  "compose.yaml",
-  "secrets.op.env",
-  "app/layout.tsx",
+  "deploy/compose.yaml",
+  "deploy/secrets.op.env",
+  "src/app/layout.tsx",
 ] as const;
 
 // Lowercase words joined by single hyphens: valid as an npm package name, a Docker image

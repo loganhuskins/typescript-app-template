@@ -26,7 +26,7 @@ A library for typed errors (`Effect<A, E, R>`), scoped resources, structured con
 
 ## tRPC
 
-Typed RPC procedures shared between a router and TypeScript clients. `@trpc/server` 11.32.2; the App Router setup adds `@trpc/client`, `@trpc/tanstack-react-query` and `@tanstack/react-query` and a route handler at `app/api/trpc/[trpc]/route.ts` (https://trpc.io/docs/client/nextjs/app-router-setup).
+Typed RPC procedures shared between a router and TypeScript clients. `@trpc/server` 11.32.2; the App Router setup adds `@trpc/client`, `@trpc/tanstack-react-query` and `@tanstack/react-query` and a route handler at `src/app/api/trpc/[trpc]/route.ts` (https://trpc.io/docs/client/nextjs/app-router-setup).
 
 - **Trade-offs.** A second data-access path beside Server Actions, plus the extra packages and hydration setup.
 - **Instead.** For the App's own UI use Server Actions. For one external HTTP endpoint, a Route Handler with a Zod schema is cheaper than tRPC. Server Actions are not a stable public HTTP contract, so a client outside the App needs a Route Handler or an API layer.

@@ -13,9 +13,9 @@ const files: Record<string, string> = {
   "package.json": `{\n  "name": "${TEMPLATE_NAME}"\n}\n`,
   "README.md": `# ${TEMPLATE_NAME}\n\nBody.\n`,
   "AGENTS.md": `# ${TEMPLATE_NAME}\n\nBody.\n`,
-  "compose.yaml": `image: ${TEMPLATE_NAME}:local\nimage: ${TEMPLATE_NAME}:local\n`,
-  "secrets.op.env": `DATABASE_PATH=op://Apps/${TEMPLATE_NAME}/database-path\n`,
-  "app/layout.tsx": `title: "${TEMPLATE_NAME}",\n`,
+  "deploy/compose.yaml": `image: ${TEMPLATE_NAME}:local\nimage: ${TEMPLATE_NAME}:local\n`,
+  "deploy/secrets.op.env": `DATABASE_PATH=op://Apps/${TEMPLATE_NAME}/database-path\n`,
+  "src/app/layout.tsx": `title: "${TEMPLATE_NAME}",\n`,
 };
 
 let dir = "";
@@ -41,15 +41,15 @@ describe("init:project", () => {
     expect(read("package.json")).toContain('"name": "my-app"');
     expect(read("README.md")).toBe("# my-app\n\nBody.\n");
     expect(read("AGENTS.md")).toBe("# my-app\n\nBody.\n");
-    expect(read("compose.yaml")).toBe("image: my-app:local\nimage: my-app:local\n");
-    expect(read("secrets.op.env")).toContain("op://Apps/my-app/database-path");
-    expect(read("app/layout.tsx")).toBe('title: "my-app",\n');
+    expect(read("deploy/compose.yaml")).toBe("image: my-app:local\nimage: my-app:local\n");
+    expect(read("deploy/secrets.op.env")).toContain("op://Apps/my-app/database-path");
+    expect(read("src/app/layout.tsx")).toBe('title: "my-app",\n');
   });
 
   it("prints each change with its file and line", () => {
     const result = run("my-app");
-    expect(result.out).toContain("compose.yaml:1");
-    expect(result.out).toContain("compose.yaml:2");
+    expect(result.out).toContain("deploy/compose.yaml:1");
+    expect(result.out).toContain("deploy/compose.yaml:2");
     expect(result.out).toContain("package.json:2");
     expect(result.out).toContain("my-app");
   });

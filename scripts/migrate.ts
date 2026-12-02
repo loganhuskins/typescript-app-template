@@ -2,7 +2,7 @@
 // Run through `pnpm db:migrate`, which loads .env.local first.
 import { existsSync } from "node:fs";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { openDatabase } from "../lib/db.ts";
+import { openDatabase } from "../src/lib/db.ts";
 import { loadConfigOrExit } from "./load-config.ts";
 
 const { databasePath } = loadConfigOrExit();

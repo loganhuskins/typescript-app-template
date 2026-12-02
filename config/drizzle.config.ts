@@ -1,5 +1,5 @@
 import { defineConfig } from "drizzle-kit";
-import { parseEnv } from "./lib/env.ts";
+import { parseEnv } from "../src/lib/env.ts";
 
 const parsed = parseEnv(process.env);
 if (!parsed.ok) {
@@ -8,7 +8,7 @@ if (!parsed.ok) {
 
 export default defineConfig({
   dialect: "sqlite",
-  schema: "./lib/schema.ts",
+  schema: "./src/lib/schema.ts",
   out: "./drizzle",
   dbCredentials: { url: parsed.config.databasePath },
 });

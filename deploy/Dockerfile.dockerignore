@@ -1,3 +1,4 @@
+# BuildKit reads this file for deploy/Dockerfile; the build context is the repo root.
 # Keep credentials, runtime data and dev artefacts out of the build context.
 .git
 .claude
@@ -21,6 +22,4 @@ credentials*.json
 *.db
 *-wal
 *-shm
-Dockerfile
-compose.yaml
-.dockerignore
+deploy

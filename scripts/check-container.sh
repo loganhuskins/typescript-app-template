@@ -14,6 +14,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+export COMPOSE_FILE="$PWD/deploy/compose.yaml"
+
 export COMPOSE_PROJECT_NAME=app-container-check
 export IMAGE_TAG=container-check
 PORT="$(node -e 'const s=require("node:net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')"

@@ -1,6 +1,6 @@
 // Shared by the scripts: read the validated config from process.env, or print what is wrong and exit.
-import { checkoutPortDefaults } from "../lib/checkout-ports.ts";
-import { loadConfig } from "../lib/env.ts";
+import { checkoutPortDefaults } from "../src/lib/checkout-ports.ts";
+import { loadConfig } from "../src/lib/env.ts";
 
 export function loadConfigOrExit() {
   const result = loadConfig(process.env, checkoutPortDefaults(process.cwd()));

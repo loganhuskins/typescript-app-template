@@ -2,7 +2,7 @@
 // Playwright's `webServer` runs this; the database is reset each run because e2e data persists.
 import { rmSync } from "node:fs";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { openDatabase } from "../lib/db.ts";
+import { openDatabase } from "../src/lib/db.ts";
 import { loadConfigOrExit } from "./load-config.ts";
 import { runNextDev } from "./run-next-dev.ts";
 

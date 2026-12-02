@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# Build from the repo root: docker build -f deploy/Dockerfile . (BuildKit reads deploy/Dockerfile.dockerignore).
 # Production image: Next.js standalone output plus a minimal dependency set for the migrate step.
 ARG NODE_VERSION=26.13.1
 ARG PNPM_VERSION=12.23.0
@@ -18,7 +19,7 @@ COPY . .
 RUN pnpm build
 
 # Only what scripts/migrate.ts needs at run time. Install the production dependencies in a flat
-# node_modules, then keep just the packages that scripts/migrate.ts and the lib/ files it imports
+# node_modules, then keep just the packages that scripts/migrate.ts and the src/lib/ files it imports
 # use (drizzle-orm, better-sqlite3, zod) and their own dependencies. The standalone server brings
 # its own traced dependencies. When migrate.ts starts importing another package, add it to ROOTS.
 FROM base AS migrate-deps
@@ -58,7 +59,7 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 # The migrate service runs `node scripts/migrate.ts` from this same image. Copy only the files
 # it imports, so no *.test.ts and none of the App's other code lands in the image.
 COPY --chown=node:node drizzle ./drizzle
-COPY --chown=node:node lib/checkout-ports.ts lib/db.ts lib/env.ts lib/error-message.ts lib/worktree-ports.ts ./lib/
+COPY --chown=node:node src/lib/checkout-ports.ts src/lib/db.ts src/lib/env.ts src/lib/error-message.ts src/lib/worktree-ports.ts ./src/lib/
 COPY --chown=node:node scripts/migrate.ts scripts/load-config.ts ./scripts/
 
 USER node

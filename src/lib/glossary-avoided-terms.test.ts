@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const sgConfig = resolve("sgconfig.yml");
-const ruleFile = resolve("rules/glossary-avoided-terms.yml");
+const sgConfig = resolve("config/ast-grep/sgconfig.yml");
+const ruleFile = resolve("config/ast-grep/rules/glossary-avoided-terms.yml");
 const astGrep = resolve("node_modules/.bin/ast-grep");
 
 /** The single-word terms after each `_Avoid_:` in GLOSSARY.md, lower-cased. */
