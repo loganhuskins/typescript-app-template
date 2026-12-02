@@ -54,16 +54,10 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test:unit
-      - run: pnpm test:integration
-      - run: pnpm test:e2e
+      # The same gate as local work, so CI cannot drift from package.json.
+      - run: pnpm check:full
         env:
           CI: "true"
-      - run: pnpm build
-      - run: pnpm fallow
 
   docker:
     runs-on: ubuntu-latest

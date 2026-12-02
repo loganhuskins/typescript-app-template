@@ -1,10 +1,10 @@
 # typescript-app-template
 
-The Template: a private starting point for self-hosted TypeScript web apps (see `GLOSSARY.md` for terms such as Template, App, Example feature, Task). One Next.js App Router app at the repo root. Decisions live in `docs/adr/`.
+The Template: a private starting point for self-hosted TypeScript web apps (see `GLOSSARY.md` for terms such as Template, App, Example feature, Task). One Next.js App Router app, its code in `src/`. Decisions live in `docs/adr/`.
 
 ## Stack
 
-Node 26 (`engines.node` in `package.json`, pinned locally by `mise.toml`), pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (strict), Tailwind 4, shadcn/ui, Zod 4, SQLite via Drizzle and better-sqlite3, Vitest, Playwright, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome (ADR 0002).
+Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `packageManager` in `package.json`), Next.js 16 (App Router), React 19, TypeScript 7 (strict), Tailwind 4, shadcn/ui, Zod 4, SQLite via Drizzle and better-sqlite3, Vitest, Playwright, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome (ADR 0002).
 
 ## Working rules
 
@@ -16,13 +16,13 @@ Node 26 (`engines.node` in `package.json`, pinned locally by `mise.toml`), pnpm 
 
 ## Scripts
 
-- `pnpm check` while working: format check, lint, glossary check (`pnpm lint:glossary`, ast-grep), typecheck, unit tests.
-- `pnpm check:full` before opening a PR: `check` plus integration, e2e, build and Fallow.
+- Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine and prints the fix for each failure. Run it first when node, pnpm, Docker or Playwright misbehaves. It is a shell script because pnpm may be the broken tool.
+- `pnpm check` while working, `pnpm check:full` before opening a PR. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
-- Tool config paths live in the scripts: `pnpm fallow` and `pnpm db:*` pass `--config`, and `pnpm lint:glossary` passes `-c config/ast-grep/sgconfig.yml`. Run tools through these scripts.
-- `pnpm dev` and the other scripts read an optional `.env.local`; env is parsed only in `src/lib/env.ts` (`.env.example` lists every variable). `pnpm health` checks the running App; the e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
-- Fallow (`pnpm fallow`, part of `check:full`): run it after adding, moving or deleting files or exports to catch dead code, duplication and complexity; fix findings instead of ignoring them. ast-grep (`pnpm ast-grep`): use it for structural search and codebase-wide rewrites instead of regex; `pnpm check` runs its rule that rejects names using a GLOSSARY.md _Avoid_ term. Both are described in `docs/development/analysis.md`.
-- Integration tests are `*.integration.test.ts` (the `integration` project in `vitest.config.ts`, `pnpm test:integration`); e2e specs live in `e2e/`.
+- Run tools through their scripts, which carry the config paths (`config/`).
+- Env is parsed only in `src/lib/env.ts`; `.env.example` lists every variable, and the scripts load an optional `.env.local`. The e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
+- Run Fallow after adding, moving or deleting files or exports, and fix its findings instead of ignoring them. Use ast-grep for structural search and codebase-wide rewrites instead of regex; `pnpm lint:glossary` rejects names that use a GLOSSARY.md _Avoid_ term. See `docs/development/analysis.md`.
+- Integration tests are `*.integration.test.ts`; e2e specs live in `e2e/`.
 
 ## Code organisation
 
@@ -67,7 +67,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
 
-- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, and writes its fixed `PORT`/`E2E_PORT` to `.env.local`, and installs dependencies. The full create-to-remove workflow is in `docs/development/worktrees.md`. Claude Code's `claude -w` and worktree subagents use the same `.claude/worktrees/` folder.
+- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, writes its fixed `PORT`/`E2E_PORT` to `.env.local`, installs dependencies and the Playwright browser, and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
 - **Orchestrating** a spec's tickets in parallel: run `/implement-spec`, with the repo specifics in `docs/agents/delegation.md`.
