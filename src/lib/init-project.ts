@@ -59,6 +59,11 @@ const STATIC_REMOVED_SCRIPTS = [
   "health",
 ];
 
+/** package.json scripts a Static App adds, after `build`. */
+const STATIC_ADDED_SCRIPTS = {
+  preview: "node --env-file-if-exists=.env.local scripts/preview.ts",
+};
+
 /** Direct dependencies a Static App drops. */
 const STATIC_REMOVED_DEPENDENCIES = [
   "better-sqlite3",
@@ -96,12 +101,17 @@ export function editStaticPackageJson(text: string): { text: string; removed: st
   ];
   const scripts: unknown = Reflect.get(pkg, "scripts");
   if (isStringMap(scripts)) {
-    for (const [key, command] of Object.entries(scripts)) {
-      scripts[key] = STATIC_REMOVED_SCRIPTS.reduce(
+    const edited = Object.entries(scripts).flatMap(([key, command]): [string, string][] => {
+      const without = STATIC_REMOVED_SCRIPTS.reduce(
         (kept, name) => kept.replaceAll(` && pnpm ${name}`, ""),
         command,
       );
-    }
+      // `pnpm preview` serves the export, so it sits next to the script that builds it.
+      return key === "build"
+        ? [[key, without], ...Object.entries(STATIC_ADDED_SCRIPTS)]
+        : [[key, without]];
+    });
+    Reflect.set(pkg, "scripts", Object.fromEntries(edited));
   }
   return { text: `${JSON.stringify(pkg, null, 2)}\n`, removed };
 }

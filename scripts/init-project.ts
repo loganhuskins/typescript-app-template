@@ -160,6 +160,7 @@ for (const { path, text, changes } of edits) {
 if (packageEdit) {
   writeFileSync("package.json", packageEdit.text);
   for (const removal of packageEdit.removed) console.log(`package.json: removed ${removal}`);
+  console.log("package.json: added scripts preview");
 }
 mkdirSync(dirname(SETUP_RECORD_PATH), { recursive: true });
 writeFileSync(SETUP_RECORD_PATH, `${JSON.stringify(choices, null, 2)}\n`);

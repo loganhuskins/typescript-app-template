@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { TEMPLATE_NAME } from "./init-project";
+import { z } from "zod";
+import { editStaticPackageJson, TEMPLATE_NAME } from "./init-project";
 
 // The seam is the CLI: `pnpm init:project <name>` runs this script in the repo root.
 // Each test runs it in a scratch directory holding a miniature copy of the Template.
@@ -224,5 +225,40 @@ describe("init:project choices", () => {
     expect(result.status).toBe(1);
     expect(result.err).toContain("profile static, hosting static");
     expect(snapshot()).toEqual({ ...files, [record]: JSON.stringify(staticRecord) });
+  });
+});
+
+describe("editStaticPackageJson", () => {
+  const packageText = JSON.stringify({
+    scripts: {
+      build: "next build",
+      start: "next start",
+      test: "pnpm test:unit && pnpm test:integration && pnpm test:e2e",
+      "test:integration": "vitest run --project integration",
+      "check:full": "pnpm check && pnpm test:integration && pnpm test:e2e && pnpm build",
+    },
+    dependencies: { "better-sqlite3": "1.0.0", next: "1.0.0" },
+  });
+  const edited = z
+    .object({
+      scripts: z.record(z.string(), z.string()),
+      dependencies: z.record(z.string(), z.string()),
+    })
+    .parse(JSON.parse(editStaticPackageJson(packageText).text));
+
+  it("drops test:integration and the calls to it", () => {
+    expect(edited.scripts).not.toHaveProperty("test:integration");
+    expect(edited.scripts.test).toBe("pnpm test:unit && pnpm test:e2e");
+    expect(edited.scripts["check:full"]).toBe("pnpm check && pnpm test:e2e && pnpm build");
+  });
+
+  it("adds a preview script that serves the export, right after build", () => {
+    expect(edited.scripts.preview).toBe("node --env-file-if-exists=.env.local scripts/preview.ts");
+    const keys = Object.keys(edited.scripts);
+    expect(keys.indexOf("preview")).toBe(keys.indexOf("build") + 1);
+  });
+
+  it("removes the database dependencies and keeps the rest", () => {
+    expect(edited.dependencies).toEqual({ next: "1.0.0" });
   });
 });
