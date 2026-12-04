@@ -39,6 +39,8 @@ Run `pnpm check:full` before opening a pull request.
 3. CI checks that you did. In any repository whose name is not the Template's, the first CI step runs `git grep` for the Template's name and fails on any match. The exceptions, both in the Template only: `src/lib/init-project.ts` (the constant the script replaces) and `.github/workflows/ci.yml` (the check itself). The lockfile and docs never contain the name. The step is skipped in the Template.
 4. Remove the Example feature: follow `docs/development/removing-the-example-feature.md`.
 
+You do not create labels. CI's `labels` job creates the triage and `release:*` labels on every push to `main`, so they exist at the latest after your first push to `main`, and usually already after the commit GitHub makes when generating the repository. See "Labels" in `docs/development/releasing.md`.
+
 ## Worktree workflow
 
 Feature work happens in one git worktree per issue, so the Integration checkout stays on a clean `main` (ADR 0003). `scripts/worktree-new <issue> <slug>` creates `.claude/worktrees/<issue>-<slug>` with its own dependencies and its own `PORT` and `E2E_PORT`, installs the Playwright browser and runs `scripts/doctor`. Push the branch and open a pull request whose body says `Closes #<issue>`. The full create-to-remove steps are in `docs/development/worktrees.md`.
