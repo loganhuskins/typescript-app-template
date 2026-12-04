@@ -36,7 +36,7 @@ export function checkDatabase(connection: DatabaseConnection): DatabaseCheck {
 
 declare global {
   // Kept on globalThis so Next.js dev hot reloads reuse one connection.
-  var templateAppDatabase: DatabaseConnection | undefined;
+  var appDatabase: DatabaseConnection | undefined;
 }
 
 type ConnectResult = { ok: true; connection: DatabaseConnection } | { ok: false; error: string };
@@ -47,13 +47,13 @@ type ConnectResult = { ok: true; connection: DatabaseConnection } | { ok: false;
  * that report it instead of failing.
  */
 export function connectDatabase(): ConnectResult {
-  const existing = globalThis.templateAppDatabase;
+  const existing = globalThis.appDatabase;
   if (existing) return { ok: true, connection: existing };
   const config = loadConfig(process.env);
   if (!config.ok) return { ok: false, error: config.error };
   try {
     const connection = openDatabase(config.config.databasePath);
-    globalThis.templateAppDatabase = connection;
+    globalThis.appDatabase = connection;
     return { ok: true, connection };
   } catch (error) {
     // better-sqlite3 throws when the file cannot be opened; this is the boundary that converts it.

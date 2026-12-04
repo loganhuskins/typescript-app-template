@@ -5,12 +5,12 @@ on:
   push:
     branches: [main]
 
-# A newer push cancels a PR's run. Runs on main queue instead, so a publish is never cut off
-# halfway; a queued run that a newer one replaces loses nothing, because the release plan reads
-# every PR merged since the latest tag.
+# A newer push cancels the older run on any ref but main. Runs on main queue instead, so a started
+# publish is never cut off halfway; a queued run that a newer one replaces loses nothing, because
+# the release plan reads every PR merged since the latest tag.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -74,6 +74,39 @@ jobs:
             test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 14
+
+  # Template only, and not part of `pnpm check:full`, which every App runs: sets up a fresh copy
+  # of HEAD for each Profile and runs that App's own check:full.
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only the Template lacks config/setup.json; setup writes it into every App.
+      - name: Detect the Template
+        id: state
+        run: |
+          if [ -f config/setup.json ]; then echo "template=false" >> "$GITHUB_OUTPUT"; else echo "template=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.state.outputs.template == 'true'
+        uses: pnpm/action-setup@v4
+
+      - if: steps.state.outputs.template == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - if: steps.state.outputs.template == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        if: steps.state.outputs.template == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - if: steps.state.outputs.template == 'true'
+        run: pnpm test:setup
 
   docker:
     runs-on: ubuntu-latest

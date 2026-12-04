@@ -14,6 +14,7 @@
 
 - Validate everything that crosses a boundary with Zod: form data, Server Action input, environment variables, request bodies, anything read from outside the process. Parse once at the edge and pass typed values inward.
 - Derive types from the schema (`z.infer`) rather than writing them twice.
+- One exception: the setup command (`pnpm init:project`: `scripts/init-project.ts` and the `src/lib/` modules it imports) must run with no installed dependencies, so it validates `package.json` and `config/setup.json` by hand with type guards instead of Zod.
 
 ## Forbidden
 
