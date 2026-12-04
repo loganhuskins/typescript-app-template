@@ -40,7 +40,7 @@ Run `pnpm check:full` before opening a pull request.
    - Unattended: pass every choice as a flag, for example `pnpm init:project my-app --profile server`. The flags are the positional name, `--profile static|server` and `--hosting github-pages|static` (Static only). With no terminal, `pnpm init:project my-app` stays a Server setup. Any other missing choice is an error that names the flag and shows an example command.
    - Every input is checked before any file changes: an invalid name, Profile or hosting, or `--hosting` with `--profile server`, fails and changes nothing.
    - Repeating setup with the same choices exits 0 and changes nothing. Repeating it with a different name, Profile or hosting fails, names the current choices and changes nothing: setup never converts an established App.
-   - The Static Profile is not built yet. `--profile static` passes the checks, then stops with "Static setup is not built yet" and changes nothing.
+   - A Static setup deletes the Server-only files and the Static overlay's own folder, copies the overlay in (`src/setup/static/`: CI workflow, README, AGENTS.md, development docs, `.gitignore` and the Static code), installs and runs `pnpm check`. `--hosting github-pages` is not built yet and stops with an error.
 3. CI checks that you did. In any repository whose name is not the Template's, the first CI step runs `git grep` for the Template's name and fails on any match. The exceptions, both in the Template only: `src/lib/init-project.ts` (the constant the script replaces) and `.github/workflows/ci.yml` (the check itself). The lockfile and docs never contain the name. The step is skipped in the Template.
 4. Remove the Example feature: follow `docs/development/removing-the-example-feature.md`.
 

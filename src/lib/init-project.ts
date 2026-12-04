@@ -45,6 +45,10 @@ export const STATIC_DELETED_PATHS = [
   "src/lib/release-version.test.ts",
   "src/lib/image-retention.ts",
   "src/lib/image-retention.test.ts",
+  // The docs for them.
+  "docs/development/docker.md",
+  "docs/development/releasing.md",
+  "docs/development/removing-the-example-feature.md",
 ] as const;
 
 /** package.json scripts a Static App drops; `test` and `check:full` lose their calls to them. */

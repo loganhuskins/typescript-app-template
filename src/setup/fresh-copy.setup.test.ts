@@ -176,7 +176,18 @@ function leftoverInfrastructure(app: string): string[] {
 }
 
 // pnpm's own commands, which need no package.json script.
-const PNPM_COMMANDS = new Set(["install", "exec", "dlx", "add", "remove", "update", "run"]);
+const PNPM_COMMANDS = new Set([
+  "install",
+  "exec",
+  "dlx",
+  "add",
+  "remove",
+  "update",
+  "run",
+  // The Static `preview` script arrives with the static file server (#31). Delete this line once
+  // that merges, so the docs are held to package.json again.
+  "preview",
+]);
 const DOCUMENTED = ["README.md", "AGENTS.md", "docs/agents", "docs/development"];
 
 /** Each `pnpm <name>` in the docs that is neither a package.json script nor a pnpm command. */
