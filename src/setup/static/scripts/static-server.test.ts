@@ -17,16 +17,22 @@ writeFileSync(join(root, "_next/app.css"), "body{}");
 // A file beside the export folder, which a path traversal would reach.
 writeFileSync(join(outer, "secret.txt"), "secret");
 
-const server = createStaticServer(root);
-let base = "";
-beforeAll(async () => {
+/** Starts a server for the export on a free local port; returns its URL and how to stop it. */
+async function listen(basePath?: string): Promise<{ url: string; close: () => void }> {
+  const server = createStaticServer(root, basePath);
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const address = server.address();
   if (address === null || typeof address === "string") throw new Error("server has no port");
-  base = `http://127.0.0.1:${address.port}`;
+  return { url: `http://127.0.0.1:${address.port}`, close: () => server.close() };
+}
+
+let base = "";
+beforeAll(async () => {
+  const started = await listen();
+  base = started.url;
+  return started.close;
 });
 afterAll(() => {
-  server.close();
   rmSync(outer, { recursive: true, force: true });
 });
 
@@ -63,16 +69,11 @@ describe("createStaticServer", () => {
 });
 
 describe("createStaticServer under a base path", () => {
-  const based = createStaticServer(root, "/my-app");
   let basedUrl = "";
   beforeAll(async () => {
-    await new Promise<void>((done) => based.listen(0, "127.0.0.1", done));
-    const address = based.address();
-    if (address === null || typeof address === "string") throw new Error("server has no port");
-    basedUrl = `http://127.0.0.1:${address.port}`;
-  });
-  afterAll(() => {
-    based.close();
+    const started = await listen("/my-app");
+    basedUrl = started.url;
+    return started.close;
   });
 
   it.each([

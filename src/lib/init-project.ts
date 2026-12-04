@@ -6,8 +6,8 @@ export const TEMPLATE_NAME = "typescript-app-template";
 export const SETUP_RECORD_PATH = "config/setup.json";
 
 /**
- * The setup-only folder: the Static overlay and the setup test suite. Every Static App deletes
- * it once the overlay is copied.
+ * The Template-only folder: the overlays and the setup test suite. Every setup deletes it, a
+ * Static setup once the overlays are copied.
  */
 export const SETUP_FOLDER = "src/setup";
 
@@ -60,30 +60,36 @@ export const STATIC_DELETED_PATHS = [
   "docs/development/removing-the-example-feature.md",
 ] as const;
 
-/** package.json scripts a Static App drops; `test` and `check:full` lose their calls to them. */
-const STATIC_REMOVED_SCRIPTS = [
-  "start",
-  "test:integration",
-  "test:setup",
-  "db:generate",
-  "db:migrate",
-  "db:studio",
-  "check:container",
-  "health",
-];
+/** The Template-only script that runs the setup suite; every App drops it with `src/setup/`. */
+const SETUP_SCRIPT = "test:setup";
 
-/** package.json scripts a Static App adds, after `build`. */
-const STATIC_ADDED_SCRIPTS = {
-  preview: "node --env-file-if-exists=.env.local scripts/preview.ts",
+type PackageEdit = {
+  /** Scripts to drop; every other script loses its ` && pnpm <name>` calls to them. */
+  scripts: readonly string[];
+  /** Scripts to add, after `build`. */
+  added: Readonly<Record<string, string>>;
+  /** Direct dependencies to drop. */
+  dependencies: readonly string[];
 };
 
-/** Direct dependencies a Static App drops. */
-const STATIC_REMOVED_DEPENDENCIES = [
-  "better-sqlite3",
-  "drizzle-orm",
-  "@types/better-sqlite3",
-  "drizzle-kit",
-];
+const PACKAGE_EDITS: Record<"static" | "server", PackageEdit> = {
+  server: { scripts: [SETUP_SCRIPT], added: {}, dependencies: [] },
+  static: {
+    scripts: [
+      "start",
+      "test:integration",
+      SETUP_SCRIPT,
+      "db:generate",
+      "db:migrate",
+      "db:studio",
+      "check:container",
+      "health",
+    ],
+    // `pnpm preview` serves the export, so it sits next to the script that builds it.
+    added: { preview: "node --env-file-if-exists=.env.local scripts/preview.ts" },
+    dependencies: ["better-sqlite3", "drizzle-orm", "@types/better-sqlite3", "drizzle-kit"],
+  },
+};
 
 type StringMap = Record<string, string>;
 const isStringMap = (value: unknown): value is StringMap =>
@@ -92,7 +98,7 @@ const isStringMap = (value: unknown): value is StringMap =>
   Object.values(value).every((entry) => typeof entry === "string");
 
 /** Deletes the named keys from one package.json field, returning `<field> <key>` for each. */
-function removeKeys(pkg: object, field: string, keys: string[]): string[] {
+function removeKeys(pkg: object, field: string, keys: readonly string[]): string[] {
   const map: unknown = Reflect.get(pkg, field);
   if (!isStringMap(map)) return [];
   const present = keys.filter((key) => key in map);
@@ -100,33 +106,47 @@ function removeKeys(pkg: object, field: string, keys: string[]): string[] {
   return present.map((key) => `${field} ${key}`);
 }
 
+type EditedPackage =
+  | { ok: true; text: string; removed: string[]; added: string[] }
+  | { ok: false; error: string };
+
 /**
- * Removes the Static App's dropped scripts and dependencies from package.json's text, and the
- * calls to those scripts from the rest. Only removes: every other key, order and pin stays.
+ * Removes the Profile's dropped scripts and dependencies from package.json's text, the calls to
+ * those scripts from the rest, and adds its new scripts. Every other key, order and pin stays.
  */
-export function editStaticPackageJson(text: string): { text: string; removed: string[] } {
-  const pkg: unknown = JSON.parse(text);
-  if (typeof pkg !== "object" || pkg === null) throw new Error("package.json is not an object");
+export function editPackageJson(text: string, profile: "static" | "server"): EditedPackage {
+  const edit = PACKAGE_EDITS[profile];
+  let pkg: unknown;
+  try {
+    pkg = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "package.json is not valid JSON." };
+  }
+  if (typeof pkg !== "object" || pkg === null || Array.isArray(pkg)) {
+    return { ok: false, error: "package.json is not a JSON object." };
+  }
   const removed = [
-    ...removeKeys(pkg, "scripts", STATIC_REMOVED_SCRIPTS),
-    ...removeKeys(pkg, "dependencies", STATIC_REMOVED_DEPENDENCIES),
-    ...removeKeys(pkg, "devDependencies", STATIC_REMOVED_DEPENDENCIES),
+    ...removeKeys(pkg, "scripts", edit.scripts),
+    ...removeKeys(pkg, "dependencies", edit.dependencies),
+    ...removeKeys(pkg, "devDependencies", edit.dependencies),
   ];
   const scripts: unknown = Reflect.get(pkg, "scripts");
   if (isStringMap(scripts)) {
     const edited = Object.entries(scripts).flatMap(([key, command]): [string, string][] => {
-      const without = STATIC_REMOVED_SCRIPTS.reduce(
+      const without = edit.scripts.reduce(
         (kept, name) => kept.replaceAll(` && pnpm ${name}`, ""),
         command,
       );
-      // `pnpm preview` serves the export, so it sits next to the script that builds it.
-      return key === "build"
-        ? [[key, without], ...Object.entries(STATIC_ADDED_SCRIPTS)]
-        : [[key, without]];
+      return key === "build" ? [[key, without], ...Object.entries(edit.added)] : [[key, without]];
     });
     Reflect.set(pkg, "scripts", Object.fromEntries(edited));
   }
-  return { text: `${JSON.stringify(pkg, null, 2)}\n`, removed };
+  return {
+    ok: true,
+    text: `${JSON.stringify(pkg, null, 2)}\n`,
+    removed,
+    added: Object.keys(edit.added),
+  };
 }
 
 /** Files that carry the Template's name, relative to the repository root. */

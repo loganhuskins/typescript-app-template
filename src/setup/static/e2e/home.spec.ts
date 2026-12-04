@@ -2,13 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("the home page renders and every asset loads", async ({ page, baseURL }) => {
   const failed: string[] = [];
+  const assets: string[] = [];
+  const assetUrls: string[] = [];
   page.on("requestfailed", (request) => failed.push(request.url()));
   page.on("response", (response) => {
     if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`);
-  });
-  const assets: string[] = [];
-  const assetUrls: string[] = [];
-  page.on("response", (response) => {
     const type = response.headers()["content-type"] ?? "";
     if (/css|javascript/.test(type)) {
       assets.push(type);

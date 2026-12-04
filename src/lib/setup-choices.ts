@@ -6,6 +6,9 @@ const HOSTINGS = ["github-pages", "static"] as const;
 type Profile = (typeof PROFILES)[number];
 type Hosting = (typeof HOSTINGS)[number];
 
+/** The Profile a bare name, or a blank answer at the Profile question, settles on. */
+export const DEFAULT_PROFILE: Profile = "server";
+
 /** The settled choices. `hosting` is null for a Server App, which has none. */
 type Choices = { name: string; profile: Profile; hosting: Hosting | null };
 
@@ -56,7 +59,7 @@ const HOSTING_ON_SERVER =
 
 type Checked = { name?: string; profile?: Profile; hosting?: Hosting };
 
-/** Checks each flag value on its own, and the hosting flag against a Server Profile. */
+/** Checks each flag value on its own. A blank Profile is the default. */
 function checkFlags(flags: Flags): { error: string } | Checked {
   const { name, profile, hosting } = flags;
   const checked: Checked = {};
@@ -65,7 +68,9 @@ function checkFlags(flags: Flags): { error: string } | Checked {
     if (!parsed.ok) return { error: parsed.error };
     checked.name = parsed.name;
   }
-  if (profile !== undefined) {
+  if (profile === "") {
+    checked.profile = DEFAULT_PROFILE;
+  } else if (profile !== undefined) {
     if (!isProfile(profile))
       return { error: `Invalid Profile "${profile}": use ${PROFILES.join(" or ")}.` };
     checked.profile = profile;
@@ -73,7 +78,6 @@ function checkFlags(flags: Flags): { error: string } | Checked {
   if (hosting !== undefined) {
     if (!isHosting(hosting))
       return { error: `Invalid hosting "${hosting}": use ${HOSTINGS.join(" or ")}.` };
-    if (checked.profile === "server") return { error: HOSTING_ON_SERVER };
     checked.hosting = hosting;
   }
   return checked;
@@ -81,18 +85,17 @@ function checkFlags(flags: Flags): { error: string } | Checked {
 
 /** The choices the flags settle, or the first thing still missing. */
 function settle(checked: Checked, ask: boolean): Resolution | Choices {
+  // Without questions, a missing Profile is already the default.
+  const profile = checked.profile ?? (ask ? undefined : DEFAULT_PROFILE);
+  if (profile === "server" && checked.hosting !== undefined) return fail(HOSTING_ON_SERVER);
   if (checked.name === undefined) {
     if (ask) return { kind: "ask", missing: "name" };
     return fail(
       `Usage: pnpm init:project <name> [--profile static|server] [--hosting github-pages|static]\nMissing the App name. Example: ${EXAMPLE}`,
     );
   }
-  if (checked.profile === undefined && ask) return { kind: "ask", missing: "profile" };
-  const profile = checked.profile ?? "server";
-  if (profile === "server") {
-    if (checked.hosting !== undefined) return fail(HOSTING_ON_SERVER);
-    return { name: checked.name, profile, hosting: null };
-  }
+  if (profile === undefined) return { kind: "ask", missing: "profile" };
+  if (profile === "server") return { name: checked.name, profile, hosting: null };
   if (checked.hosting === undefined) {
     if (ask) return { kind: "ask", missing: "hosting" };
     return fail(

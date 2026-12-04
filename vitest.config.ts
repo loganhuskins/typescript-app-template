@@ -1,6 +1,15 @@
 import { defineConfig } from "vitest/config";
 
-const exclude = ["node_modules/**", ".next/**", ".claude/worktrees/**", "e2e/**"];
+const exclude = [
+  "node_modules/**",
+  ".next/**",
+  ".claude/worktrees/**",
+  "e2e/**",
+  // The overlays are tested inside a set-up App (`pnpm test:setup`), as tsc, Oxlint and Fallow
+  // check them there.
+  "src/setup/static/**",
+  "src/setup/github-pages/**",
+];
 
 export default defineConfig({
   test: {

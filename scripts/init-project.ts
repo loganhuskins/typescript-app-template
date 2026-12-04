@@ -17,7 +17,7 @@ import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import {
   APPEND_SUFFIX,
-  editStaticPackageJson,
+  editPackageJson,
   PAGES_OVERLAY,
   RENAMED_FILES,
   renameInText,
@@ -28,6 +28,7 @@ import {
   TEMPLATE_NAME,
 } from "../src/lib/init-project.ts";
 import {
+  DEFAULT_PROFILE,
   parseSetupRecord,
   resolveChoices,
   type Flags,
@@ -73,7 +74,7 @@ let reader: ReturnType<typeof createInterface> | undefined;
 let lines: AsyncIterator<string> | undefined;
 const QUESTIONS = {
   name: "App name: ",
-  profile: "Profile (static or server) [server]: ",
+  profile: `Profile (static or server) [${DEFAULT_PROFILE}]: `,
   hosting: "Hosting (github-pages or static): ",
 } as const;
 
@@ -85,7 +86,7 @@ while (resolution.kind === "ask") {
   process.stdout.write(QUESTIONS[field]);
   const next = await lines.next();
   const answer = (next.done ? "" : next.value).trim();
-  flags = { ...flags, [field]: field === "profile" && answer === "" ? "server" : answer };
+  flags = { ...flags, [field]: answer };
   resolution = resolveChoices(flags, isTerminal, record);
 }
 reader?.close();
@@ -151,24 +152,24 @@ const total = edits.reduce((sum, edit) => sum + edit.changes.length, 0);
 if (total === 0) {
   die(`Nothing to rename: "${TEMPLATE_NAME}" is not in ${RENAMED_FILES.join(", ")}.`);
 }
-let packageEdit: ReturnType<typeof editStaticPackageJson> | null = null;
-if (isStatic) {
-  const packageText = edits.find((edit) => edit.path === "package.json")?.text;
-  packageEdit = editStaticPackageJson(packageText ?? readFileSync("package.json", "utf8"));
-}
+const renamedPackage = edits.find((edit) => edit.path === "package.json")?.text;
+const packageEdit = existsSync("package.json")
+  ? editPackageJson(renamedPackage ?? readFileSync("package.json", "utf8"), choices.profile)
+  : null;
+if (packageEdit?.ok === false) die(packageEdit.error);
 
 console.log(`Profile: ${choices.profile}${choices.hosting ? `, hosting ${choices.hosting}` : ""}`);
-if (isStatic) {
-  for (const path of deleted) {
-    if (!existsSync(path)) continue;
-    rmSync(path, { recursive: true });
-    console.log(`deleted ${path}`);
-  }
-  for (const [path, folder] of overlaid) {
-    console.log(`${existsSync(path) ? "replaced" : "added"} ${path}`);
-    mkdirSync(dirname(path), { recursive: true });
-    cpSync(join(folder, path), path);
-  }
+for (const path of deleted) {
+  if (!existsSync(path)) continue;
+  rmSync(path, { recursive: true });
+  console.log(`deleted ${path}`);
+}
+for (const [path, folder] of overlaid) {
+  console.log(`${existsSync(path) ? "replaced" : "added"} ${path}`);
+  mkdirSync(dirname(path), { recursive: true });
+  cpSync(join(folder, path), path);
+}
+if (existsSync(SETUP_FOLDER)) {
   rmSync(SETUP_FOLDER, { recursive: true });
   console.log(`deleted ${SETUP_FOLDER}`);
 }
@@ -182,10 +183,10 @@ for (const { path, text } of appended) {
   appendFileSync(path, text);
   console.log(`appended to ${path}`);
 }
-if (packageEdit) {
+if (packageEdit?.ok) {
   writeFileSync("package.json", packageEdit.text);
   for (const removal of packageEdit.removed) console.log(`package.json: removed ${removal}`);
-  console.log("package.json: added scripts preview");
+  for (const script of packageEdit.added) console.log(`package.json: added scripts ${script}`);
 }
 mkdirSync(dirname(SETUP_RECORD_PATH), { recursive: true });
 writeFileSync(SETUP_RECORD_PATH, `${JSON.stringify(choices, null, 2)}\n`);
@@ -200,9 +201,12 @@ function pnpm(...args: string[]): boolean {
   console.log(`\n$ pnpm ${args.join(" ")}`);
   return spawnSync("pnpm", args, { stdio: "inherit" }).status === 0;
 }
+// The files and the setup record are written by now, so a plain re-run reports "Already set up".
+const RESTORE =
+  "Setup has already changed files. To start over, restore the tree with\n  git checkout -- . && git clean -fd\nthen run pnpm init:project again.";
 // CI makes pnpm freeze the lockfile by default; this install exists to refresh it.
-if (!pnpm("install", "--no-frozen-lockfile"))
-  die("\npnpm install failed; fix it, then run it again.");
-if (!pnpm("check"))
-  die("\nThe Static App is set up, but pnpm check failed. Fix it before committing.");
+if (!pnpm("install", "--no-frozen-lockfile")) die(`\npnpm install failed.\n${RESTORE}`);
+if (!pnpm("check")) {
+  die(`\nThe Static App is set up, but pnpm check failed. Fix it before committing.\n${RESTORE}`);
+}
 console.log("\nThe Static App is set up and pnpm check passed. Review with git diff, then commit.");

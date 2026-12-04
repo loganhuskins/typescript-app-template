@@ -6,6 +6,6 @@ Setup records its choices in one committed file, `config/setup.json`. A repeat w
 
 ## Consequences
 
-- Server is today's App. Its only change is the setup record.
+- Server is today's App. Its only changes are the setup record and the removal of the Template-only setup machinery (`src/setup/` and the `test:setup` script).
 - Every Profile has its own checks, run from a fresh copy of the Template.
 - A Profile beyond Static and Server, or a switch for one piece such as Docker alone, is out of scope until a real App needs it.
