@@ -84,9 +84,8 @@ jobs:
       - name: Build the Docker image
         run: docker build --file deploy/Dockerfile --tag app-ci .
 
-  # GitHub copies a template's files into a new App but not its labels, so this job owns the labels
-  # the triage skills and the Release flow apply. The list below is the single source of truth:
-  # --force resets a colour or description edited by hand. Labels not on it are left alone.
+  # Creates or resets the triage and release:* labels, which a template does not copy into a new
+  # App. The list is the single source of truth. See "Labels" in docs/development/releasing.md.
   labels:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
