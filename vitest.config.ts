@@ -11,7 +11,16 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["**/*.test.ts", "**/*.test.tsx"],
-          exclude: [...exclude, "**/*.integration.test.ts"],
+          exclude: [...exclude, "**/*.integration.test.ts", "**/*.setup.test.ts"],
+        },
+      },
+      {
+        // Slow fresh-copy runs; `pnpm test:setup` only, never `check` or `check:full`.
+        test: {
+          name: "setup",
+          include: ["**/*.setup.test.ts"],
+          exclude,
+          testTimeout: 30 * 60 * 1000,
         },
       },
       {

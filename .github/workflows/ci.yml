@@ -75,6 +75,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Template only, and not part of `pnpm check:full`, which every App runs: sets up a fresh copy
+  # of HEAD for each Profile and runs that App's own check:full.
+  setup:
+    if: github.event.repository.name == 'typescript-app-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm test:setup
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
