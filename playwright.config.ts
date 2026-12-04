@@ -23,7 +23,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env["CI"]),
   retries: process.env["CI"] ? 1 : 0,
   reporter: process.env["CI"] ? "github" : "list",
-  use: { baseURL },
+  // Keep a trace and screenshot of every failure, so a one-off failure can be read afterwards.
+  use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   // ast-grep-ignore: glossary-avoided-terms
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

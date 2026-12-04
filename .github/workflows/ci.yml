@@ -59,6 +59,19 @@ jobs:
         env:
           CI: "true"
 
+      # Runs even when the job passes: a test that fails and then passes on retry still leaves a
+      # trace worth reading. Uploads nothing when no e2e test failed.
+      - name: Upload e2e failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: |
+            test-results/**/trace.zip
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
