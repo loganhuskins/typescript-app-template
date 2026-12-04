@@ -98,7 +98,8 @@ const RUNS: Run[] = [
   },
 ];
 
-// Files that keep the Template name on purpose; the CI leftover check excludes the same two.
+// Files that keep the Template name on purpose; the CI leftover check excludes the same two, and
+// the setup folder (the Static overlay's README, AGENTS.md and CI workflow carry the name).
 const KEEPS_OLD_NAME = ["src/lib/init-project.ts", ".github/workflows/ci.yml"];
 const SKIPPED_FOLDERS = new Set(["node_modules", ".next", ".next-e2e", "out", "test-results"]);
 
@@ -159,7 +160,7 @@ function filesMatching(root: string, path: string, pattern: RegExp): string[] {
 function filesWithOldName(root: string): string[] {
   return filesMatching(root, ".", new RegExp(TEMPLATE_NAME))
     .map((file) => relative(".", file))
-    .filter((file) => !KEEPS_OLD_NAME.includes(file));
+    .filter((file) => !KEEPS_OLD_NAME.includes(file) && !file.startsWith("src/setup/"));
 }
 
 /** Each scanned line, outside the setup command, that names removed infrastructure. */
