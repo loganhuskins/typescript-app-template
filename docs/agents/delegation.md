@@ -42,4 +42,4 @@ Each implementer pushes its branch (`git push -u origin HEAD:<issue>-<slug>`) be
 
 ## Closing work
 
-This repo closes work through PRs, so always open the draft PR from the integration branch (step 3 of `/implement-spec`). Its body says `Closes #<n>` for the spec and every ticket, so merging it closes them all.
+This repo closes work through PRs, so always open the draft PR from the integration branch (step 3 of `/implement-spec`). Its body says `Closes #<n>` for the spec and every ticket, so merging it closes them all. Give that PR its `release:*` label, or none, per `docs/development/releasing.md`; the ticket PRs need none.

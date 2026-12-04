@@ -5,9 +5,12 @@ on:
   push:
     branches: [main]
 
+# A newer push cancels a PR's run. Runs on main queue instead, so a publish is never cut off
+# halfway; a queued run that a newer one replaces loses nothing, because the release plan reads
+# every PR merged since the latest tag.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -80,3 +83,14 @@ jobs:
 
       - name: Build the Docker image
         run: docker build --file deploy/Dockerfile --tag app-ci .
+
+  # Every green push to main publishes sha-<short>, and a Release when a merged PR carries a
+  # release:* label. See docs/development/releasing.md.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, docker]
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: read
+    uses: ./.github/workflows/release.yml
