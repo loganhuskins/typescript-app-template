@@ -86,7 +86,7 @@ while (resolution.kind === "ask") {
   process.stdout.write(QUESTIONS[field]);
   const next = await lines.next();
   const answer = (next.done ? "" : next.value).trim();
-  flags = { ...flags, [field]: answer };
+  flags = { ...flags, [field]: field === "profile" && answer === "" ? DEFAULT_PROFILE : answer };
   resolution = resolveChoices(flags, isTerminal, record);
 }
 reader?.close();

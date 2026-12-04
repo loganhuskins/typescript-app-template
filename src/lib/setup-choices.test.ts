@@ -70,10 +70,10 @@ describe("resolveChoices", () => {
     });
   });
 
-  it("takes a blank Profile answer as the Server default", () => {
-    expect(
-      resolveChoices({ interactive: true, name: "my-app", profile: "" }, true, noRecord),
-    ).toMatchObject({ kind: "settled", choices: { profile: "server", hosting: null } });
+  it("rejects a blank Profile flag as invalid", () => {
+    const result = resolveChoices({ ...none, name: "my-app", profile: "" }, false, noRecord);
+    expect(result).toMatchObject({ kind: "error" });
+    if (result.kind === "error") expect(result.error).toContain("Invalid Profile");
   });
 
   it("asks nothing when every choice came as a flag", () => {

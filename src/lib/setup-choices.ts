@@ -6,7 +6,7 @@ const HOSTINGS = ["github-pages", "static"] as const;
 type Profile = (typeof PROFILES)[number];
 type Hosting = (typeof HOSTINGS)[number];
 
-/** The Profile a bare name, or a blank answer at the Profile question, settles on. */
+/** The Profile a bare name, or a blank answer at the interactive Profile question, settles on. */
 export const DEFAULT_PROFILE: Profile = "server";
 
 /** The settled choices. `hosting` is null for a Server App, which has none. */
@@ -59,7 +59,7 @@ const HOSTING_ON_SERVER =
 
 type Checked = { name?: string; profile?: Profile; hosting?: Hosting };
 
-/** Checks each flag value on its own. A blank Profile is the default. */
+/** Checks each flag value on its own. */
 function checkFlags(flags: Flags): { error: string } | Checked {
   const { name, profile, hosting } = flags;
   const checked: Checked = {};
@@ -68,9 +68,7 @@ function checkFlags(flags: Flags): { error: string } | Checked {
     if (!parsed.ok) return { error: parsed.error };
     checked.name = parsed.name;
   }
-  if (profile === "") {
-    checked.profile = DEFAULT_PROFILE;
-  } else if (profile !== undefined) {
+  if (profile !== undefined) {
     if (!isProfile(profile))
       return { error: `Invalid Profile "${profile}": use ${PROFILES.join(" or ")}.` };
     checked.profile = profile;
