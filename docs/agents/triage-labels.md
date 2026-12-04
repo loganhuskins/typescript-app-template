@@ -12,4 +12,4 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+CI creates these labels: `ci.yml`'s `labels` job creates or resets each one, with its colour and description, on every push to `main` (see "Labels" in `docs/development/releasing.md`). To change the vocabulary, edit the "Label in our tracker" column and the job's list together.

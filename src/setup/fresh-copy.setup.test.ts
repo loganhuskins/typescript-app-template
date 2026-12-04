@@ -73,6 +73,13 @@ const RUNS: Run[] = [
     name: "setup-suite-server",
     setupArgs: ["--profile", "server"],
     record: { name: "setup-suite-server", profile: "server", hosting: null },
+    before: (app) => {
+      // The Template-only setup machinery goes with every setup.
+      expect(existsSync(join(app, "src/setup"))).toBe(false);
+      expect(JSON.parse(readFileSync(join(app, "package.json"), "utf8"))).not.toHaveProperty(
+        "scripts.test:setup",
+      );
+    },
   },
   {
     label: "Static + generic",
@@ -163,8 +170,7 @@ function pagesRun(name: string, basePath: string): Run {
   };
 }
 
-// Files that keep the Template name on purpose; the CI leftover check excludes the same two, and
-// the setup folder (the Static overlay's README, AGENTS.md and CI workflow carry the name).
+// Files that keep the Template name on purpose; the CI leftover check excludes the same two.
 const KEEPS_OLD_NAME = ["src/lib/init-project.ts", ".github/workflows/ci.yml"];
 const SKIPPED_FOLDERS = new Set(["node_modules", ".next", ".next-e2e", "out", "test-results"]);
 
@@ -249,7 +255,7 @@ function treeOf(root: string): Record<string, string> {
 function filesWithOldName(root: string): string[] {
   return filesMatching(root, ".", new RegExp(TEMPLATE_NAME))
     .map((file) => relative(".", file))
-    .filter((file) => !KEEPS_OLD_NAME.includes(file) && !file.startsWith("src/setup/"));
+    .filter((file) => !KEEPS_OLD_NAME.includes(file));
 }
 
 /** Files of a generic App that mention GitHub Pages: its job, its docs or its `.nojekyll` file. */

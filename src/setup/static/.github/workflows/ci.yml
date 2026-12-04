@@ -5,10 +5,11 @@ on:
   push:
     branches: [main]
 
-# A newer push cancels the older run on the same ref.
+# A newer push cancels the older run on any ref but main. Runs on main queue instead, so a job
+# that has started deploying is never cut off halfway.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -72,3 +73,27 @@ jobs:
             test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 14
+
+  # Creates or resets the triage labels, which a template does not copy into a new App. The list
+  # is the single source of truth. See docs/agents/triage-labels.md.
+  labels:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create or reset each label
+        run: |
+          while IFS='|' read -r name color description; do
+            gh label create "$name" --force --color "$color" --description "$description" < /dev/null
+          done <<'EOF'
+          needs-triage|D93F0B|Maintainer needs to evaluate this issue
+          needs-info|FBCA04|Waiting on reporter for more information
+          ready-for-agent|0E8A16|Fully specified, ready for an AFK agent
+          ready-for-human|1D76DB|Requires human implementation
+          wontfix|FFFFFF|Will not be actioned
+          EOF

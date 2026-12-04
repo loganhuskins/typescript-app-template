@@ -70,6 +70,12 @@ describe("resolveChoices", () => {
     });
   });
 
+  it("takes a blank Profile answer as the Server default", () => {
+    expect(
+      resolveChoices({ interactive: true, name: "my-app", profile: "" }, true, noRecord),
+    ).toMatchObject({ kind: "settled", choices: { profile: "server", hosting: null } });
+  });
+
   it("asks nothing when every choice came as a flag", () => {
     const result = resolveChoices(
       { interactive: true, name: "my-app", profile: "server" },

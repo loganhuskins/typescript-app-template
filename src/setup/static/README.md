@@ -76,7 +76,7 @@ The site is built for the root of a domain. To host it under a sub-path, set `BA
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: the leftover-name check, a frozen-lockfile install and the Playwright browser, then `pnpm check:full`, the same gate as local work (see `docs/development/analysis.md` for Fallow and ast-grep).
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: the leftover-name check, a frozen-lockfile install and the Playwright browser, then `pnpm check:full`, the same gate as local work (see `docs/development/analysis.md` for Fallow and ast-grep). On every push to `main` its `labels` job creates or resets the five triage labels, so you do not create them; see `docs/agents/triage-labels.md`.
 
 ## Agent tooling
 

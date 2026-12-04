@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { editStaticPackageJson, TEMPLATE_NAME } from "./init-project";
+import { editPackageJson, TEMPLATE_NAME } from "./init-project";
 
 // The seam is the CLI: `pnpm init:project <name>` runs this script in the repo root.
 // Each test runs it in a scratch directory holding a miniature copy of the Template.
@@ -114,6 +114,21 @@ describe("init:project choices", () => {
     expect(JSON.parse(read(record))).toEqual(serverRecord);
   });
 
+  it("deletes the setup folder and the test:setup script in a Server setup", () => {
+    mkdirSync(join(dir, "src/setup/static"), { recursive: true });
+    writeFileSync(join(dir, "src/setup/static/README.md"), `# ${TEMPLATE_NAME}\n`);
+    writeFileSync(
+      join(dir, "package.json"),
+      `${JSON.stringify({ name: TEMPLATE_NAME, scripts: { "test:setup": "vitest", dev: "next" } }, null, 2)}\n`,
+    );
+    const result = run("my-app");
+    expect(result.status).toBe(0);
+    expect(existsSync(join(dir, "src/setup"))).toBe(false);
+    expect(JSON.parse(read("package.json"))).toEqual({ name: "my-app", scripts: { dev: "next" } });
+    expect(result.out).toContain("deleted src/setup");
+    expect(result.out).toContain("package.json: removed scripts test:setup");
+  });
+
   it("produces the same result with --profile server", () => {
     run("my-app");
     const expected = snapshot();
@@ -215,6 +230,19 @@ describe("init:project choices", () => {
     expect(snapshot()).toEqual({ ...files, [record]: null });
   });
 
+  it("tells the owner how to restore the tree when the install fails after the files are written", () => {
+    mkdirSync(join(dir, "src/setup/static"), { recursive: true });
+    // A local dependency that does not exist: pnpm install fails without touching the network.
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({ name: TEMPLATE_NAME, dependencies: { missing: "file:./missing" } }),
+    );
+    const result = run("my-app", "--profile", "static", "--hosting", "static");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("pnpm install failed");
+    expect(result.err).toContain("git checkout -- . && git clean -fd");
+  });
+
   const staticRecord = { name: "my-app", profile: "static", hosting: "static" };
 
   it("exits 0 and changes no file when a Static App repeats its choices", () => {
@@ -236,23 +264,28 @@ describe("init:project choices", () => {
   });
 });
 
-describe("editStaticPackageJson", () => {
+describe("editPackageJson", () => {
   const packageText = JSON.stringify({
     scripts: {
       build: "next build",
       start: "next start",
+      "test:setup": "vitest run --project setup",
       test: "pnpm test:unit && pnpm test:integration && pnpm test:e2e",
       "test:integration": "vitest run --project integration",
       "check:full": "pnpm check && pnpm test:integration && pnpm test:e2e && pnpm build",
     },
     dependencies: { "better-sqlite3": "1.0.0", next: "1.0.0" },
   });
-  const edited = z
-    .object({
-      scripts: z.record(z.string(), z.string()),
-      dependencies: z.record(z.string(), z.string()),
-    })
-    .parse(JSON.parse(editStaticPackageJson(packageText).text));
+  const packageShape = z.object({
+    scripts: z.record(z.string(), z.string()),
+    dependencies: z.record(z.string(), z.string()),
+  });
+  function editedFor(profile: "static" | "server") {
+    const result = editPackageJson(packageText, profile);
+    if (!result.ok) throw new Error(result.error);
+    return packageShape.parse(JSON.parse(result.text));
+  }
+  const edited = editedFor("static");
 
   it("drops test:integration and the calls to it", () => {
     expect(edited.scripts).not.toHaveProperty("test:integration");
@@ -269,4 +302,21 @@ describe("editStaticPackageJson", () => {
   it("removes the database dependencies and keeps the rest", () => {
     expect(edited.dependencies).toEqual({ next: "1.0.0" });
   });
+
+  it("drops only test:setup for a Server App", () => {
+    const server = editedFor("server");
+    expect(server.scripts).not.toHaveProperty("test:setup");
+    expect(server.scripts.start).toBe("next start");
+    expect(server.scripts).not.toHaveProperty("preview");
+    expect(server.dependencies).toEqual({ "better-sqlite3": "1.0.0", next: "1.0.0" });
+  });
+
+  it.each(["null", "[1]", "3", "{ not json"])(
+    "returns an error for the package.json %j",
+    (text) => {
+      const result = editPackageJson(text, "static");
+      expect(result).toMatchObject({ ok: false });
+      if (!result.ok) expect(result.error).toContain("package.json");
+    },
+  );
 });
