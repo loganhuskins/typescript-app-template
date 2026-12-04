@@ -193,10 +193,18 @@ describe("init:project choices", () => {
     expect(snapshot()).toEqual(after);
   });
 
-  it("stops GitHub Pages hosting with a not-built-yet error and changes no file", () => {
+  it("stops a GitHub Pages setup without the overlay folders and changes no file", () => {
     const result = run("my-app", "--profile", "static", "--hosting", "github-pages");
     expect(result.status).toBe(1);
-    expect(result.err).toContain("GitHub Pages setup is not built yet");
+    expect(result.err).toContain("src/setup/static is missing");
+    expect(snapshot()).toEqual({ ...files, [record]: null });
+  });
+
+  it("stops a GitHub Pages setup without its own overlay folder and changes no file", () => {
+    mkdirSync(join(dir, "src/setup/static"), { recursive: true });
+    const result = run("my-app", "--profile", "static", "--hosting", "github-pages");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("src/setup/github-pages is missing");
     expect(snapshot()).toEqual({ ...files, [record]: null });
   });
 
