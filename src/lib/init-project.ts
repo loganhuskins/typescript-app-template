@@ -1,5 +1,9 @@
 /** The name the Template ships under. `pnpm init:project` replaces it; CI fails if it is left behind. */
+// ast-grep-ignore: glossary-avoided-terms
 export const TEMPLATE_NAME = "typescript-app-template";
+
+/** The committed record of the choices setup made, relative to the repository root. */
+export const SETUP_RECORD_PATH = "config/setup.json";
 
 /** Files that carry the Template's name, relative to the repository root. */
 export const RENAMED_FILES = [
