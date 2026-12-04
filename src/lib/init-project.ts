@@ -5,6 +5,107 @@ export const TEMPLATE_NAME = "typescript-app-template";
 /** The committed record of the choices setup made, relative to the repository root. */
 export const SETUP_RECORD_PATH = "config/setup.json";
 
+/**
+ * The setup-only folder: the Static overlay and the setup test suite. Every Static App deletes
+ * it once the overlay is copied.
+ */
+export const SETUP_FOLDER = "src/setup";
+
+/** Files whose Static version differs, copied over the Template by a Static setup. */
+export const STATIC_OVERLAY = "src/setup/static";
+
+/** Server-only paths a Static setup deletes, relative to the repository root. */
+export const STATIC_DELETED_PATHS = [
+  // The Example feature and the database.
+  "src/features",
+  "src/lib/schema.ts",
+  "src/lib/db.ts",
+  "src/lib/db.integration.test.ts",
+  "src/lib/error-message.ts",
+  "src/lib/error-message.test.ts",
+  "src/components/ui/input.tsx",
+  "src/app/loading.tsx",
+  "drizzle",
+  "config/drizzle.config.ts",
+  "scripts/migrate.ts",
+  // The health check and startup validation.
+  "src/app/api",
+  "src/instrumentation.ts",
+  "scripts/health.ts",
+  // The database-backed e2e specs.
+  "e2e/health.spec.ts",
+  "e2e/tasks.spec.ts",
+  // Docker and Releases.
+  "deploy",
+  "scripts/check-container.sh",
+  ".github/workflows/release.yml",
+  "scripts/release-plan.ts",
+  "scripts/prune-images.ts",
+  "src/lib/release-version.ts",
+  "src/lib/release-version.test.ts",
+  "src/lib/image-retention.ts",
+  "src/lib/image-retention.test.ts",
+] as const;
+
+/** package.json scripts a Static App drops; `test` and `check:full` lose their calls to them. */
+const STATIC_REMOVED_SCRIPTS = [
+  "start",
+  "test:integration",
+  "test:setup",
+  "db:generate",
+  "db:migrate",
+  "db:studio",
+  "check:container",
+  "health",
+];
+
+/** Direct dependencies a Static App drops. */
+const STATIC_REMOVED_DEPENDENCIES = [
+  "better-sqlite3",
+  "drizzle-orm",
+  "@types/better-sqlite3",
+  "drizzle-kit",
+];
+
+type StringMap = Record<string, string>;
+const isStringMap = (value: unknown): value is StringMap =>
+  typeof value === "object" &&
+  value !== null &&
+  Object.values(value).every((entry) => typeof entry === "string");
+
+/** Deletes the named keys from one package.json field, returning `<field> <key>` for each. */
+function removeKeys(pkg: object, field: string, keys: string[]): string[] {
+  const map: unknown = Reflect.get(pkg, field);
+  if (!isStringMap(map)) return [];
+  const present = keys.filter((key) => key in map);
+  for (const key of present) Reflect.deleteProperty(map, key);
+  return present.map((key) => `${field} ${key}`);
+}
+
+/**
+ * Removes the Static App's dropped scripts and dependencies from package.json's text, and the
+ * calls to those scripts from the rest. Only removes: every other key, order and pin stays.
+ */
+export function editStaticPackageJson(text: string): { text: string; removed: string[] } {
+  const pkg: unknown = JSON.parse(text);
+  if (typeof pkg !== "object" || pkg === null) throw new Error("package.json is not an object");
+  const removed = [
+    ...removeKeys(pkg, "scripts", STATIC_REMOVED_SCRIPTS),
+    ...removeKeys(pkg, "dependencies", STATIC_REMOVED_DEPENDENCIES),
+    ...removeKeys(pkg, "devDependencies", STATIC_REMOVED_DEPENDENCIES),
+  ];
+  const scripts: unknown = Reflect.get(pkg, "scripts");
+  if (isStringMap(scripts)) {
+    for (const [key, command] of Object.entries(scripts)) {
+      scripts[key] = STATIC_REMOVED_SCRIPTS.reduce(
+        (kept, name) => kept.replaceAll(` && pnpm ${name}`, ""),
+        command,
+      );
+    }
+  }
+  return { text: `${JSON.stringify(pkg, null, 2)}\n`, removed };
+}
+
 /** Files that carry the Template's name, relative to the repository root. */
 export const RENAMED_FILES = [
   "package.json",

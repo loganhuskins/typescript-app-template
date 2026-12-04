@@ -3,13 +3,55 @@
 // Slow, so it runs through `pnpm test:setup` and its own CI job, never `check` or `check:full`.
 // A later Profile adds one entry to RUNS.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { TEMPLATE_NAME } from "../lib/init-project.ts";
 
-type Run = { label: string; name: string; setupArgs: string[]; record: object };
+type Run = {
+  label: string;
+  name: string;
+  setupArgs: string[];
+  record: object;
+  /** Extra checks on the set-up App once its check:full has passed. */
+  after?: (app: string) => void;
+};
+
+// References to infrastructure a Static App removes: the database, the health check, Docker,
+// GHCR and Releases. Docs and workflows are not scanned yet.
+const REMOVED_INFRASTRUCTURE =
+  /drizzle|sqlite|DATABASE_PATH|databasePath|api\/health|health\.ts|pnpm health|instrumentation|migrat|docker|compose\.yaml|secrets\.op|op:\/\/|check-container|check:container|ghcr|release-plan|prune-images|e2e\.db|features\/tasks/i;
+const REMOVED_DEPENDENCY = /drizzle|sqlite/;
+// The setup command stays in every App, and it names what a Static setup deletes.
+const SETUP_FILES = new Set([
+  "scripts/init-project.ts",
+  "src/lib/init-project.ts",
+  "src/lib/init-project.test.ts",
+  "src/lib/setup-choices.ts",
+  "src/lib/setup-choices.test.ts",
+]);
+// Source, scripts, config and env: every folder and root file a Static App runs or reads.
+const SCANNED = [
+  "src",
+  "scripts",
+  "e2e",
+  "config",
+  "public",
+  ".env.example",
+  "package.json",
+  "pnpm-workspace.yaml",
+  "next.config.ts",
+  "playwright.config.ts",
+  "vitest.config.ts",
+  "tsconfig.json",
+  ".oxlintrc.json",
+  ".oxfmtrc.json",
+  ".worktreeinclude",
+  "postcss.config.mjs",
+  "components.json",
+];
 
 const RUNS: Run[] = [
   {
@@ -17,6 +59,31 @@ const RUNS: Run[] = [
     name: "setup-suite-server",
     setupArgs: ["--profile", "server"],
     record: { name: "setup-suite-server", profile: "server", hosting: null },
+  },
+  {
+    label: "Static + generic",
+    name: "setup-suite-static",
+    setupArgs: ["--profile", "static", "--hosting", "static"],
+    record: { name: "setup-suite-static", profile: "static", hosting: "static" },
+    after: (app) => {
+      // check:full ends with `pnpm build`, which writes the export.
+      expect(existsSync(join(app, "out/index.html"))).toBe(true);
+      expect(existsSync(join(app, "out/about/index.html"))).toBe(true);
+      expect(existsSync(join(app, "src/setup"))).toBe(false);
+      expect(filesMatching(app, ".github", /deploy-pages/)).toEqual([]);
+      expect(leftoverInfrastructure(app)).toEqual([]);
+      const dependencies = directDependencies(app);
+      expect(dependencies.filter(([dep]) => REMOVED_DEPENDENCY.test(dep))).toEqual([]);
+      expect(dependencies.filter(([, version]) => !/^\d+\.\d+\.\d+$/.test(version))).toEqual([]);
+
+      const setup = ["scripts/init-project.ts", "setup-suite-static", "--profile"];
+      const repeat = run("node", [...setup, "static", "--hosting", "static"], app);
+      expect(repeat.status).toBe(0);
+      expect(repeat.out).toContain("Already set up");
+      const server = run("node", [...setup, "server"], app);
+      expect(server.status).toBe(1);
+      expect(server.err).toContain("profile static");
+    },
   },
 ];
 
@@ -30,8 +97,8 @@ afterAll(() => {
   for (const folder of folders) rmSync(folder, { recursive: true, force: true });
 });
 
-/** Runs a command and throws with its full output when it fails, so the suite shows why. */
-function step(command: string, args: string[], cwd: string): void {
+/** Runs a command outside Vitest's environment and returns its exit status and output. */
+function run(command: string, args: string[], cwd: string) {
   // The copy runs outside Vitest: drop its variables so the App's own scripts see a normal shell.
   const unset = ["NODE_ENV", "VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID"].flatMap((key) => [
     "-u",
@@ -42,11 +109,18 @@ function step(command: string, args: string[], cwd: string): void {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });
+  return { status: result.status, signal: result.signal, out: result.stdout, err: result.stderr };
+}
+
+/** Runs a command and throws with its full output when it fails, so the suite shows why. */
+function step(command: string, args: string[], cwd: string): string {
+  const result = run(command, args, cwd);
   if (result.status !== 0) {
     throw new Error(
-      `\`${command} ${args.join(" ")}\` failed (${result.status ?? result.signal}) in ${cwd}:\n${result.stdout}${result.stderr}`,
+      `\`${command} ${args.join(" ")}\` failed (${result.status ?? result.signal}) in ${cwd}:\n${result.out}${result.err}`,
     );
   }
+  return result.out;
 }
 
 /** Exports HEAD (committed files only) into a new folder under the system temp folder. */
@@ -61,32 +135,61 @@ function exportHead(): string {
   return app;
 }
 
-function filesWithOldName(root: string, dir = root): string[] {
-  const found: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!SKIPPED_FOLDERS.has(entry.name)) found.push(...filesWithOldName(root, path));
-    } else if (readFileSync(path, "utf8").includes(TEMPLATE_NAME)) {
-      found.push(relative(root, path));
-    }
-  }
-  return found.filter((file) => !KEEPS_OLD_NAME.includes(file));
+/** Files at or under `path` (relative to `root`) whose text matches `pattern`. */
+function filesMatching(root: string, path: string, pattern: RegExp): string[] {
+  const full = join(root, path);
+  if (!existsSync(full)) return [];
+  if (!statSync(full).isDirectory()) return pattern.test(readFileSync(full, "utf8")) ? [path] : [];
+  return readdirSync(full, { withFileTypes: true })
+    .filter((entry) => !(entry.isDirectory() && SKIPPED_FOLDERS.has(entry.name)))
+    .flatMap((entry) => filesMatching(root, join(path, entry.name), pattern));
+}
+
+function filesWithOldName(root: string): string[] {
+  return filesMatching(root, ".", new RegExp(TEMPLATE_NAME))
+    .map((file) => relative(".", file))
+    .filter((file) => !KEEPS_OLD_NAME.includes(file));
+}
+
+/** Each scanned line, outside the setup command, that names removed infrastructure. */
+function leftoverInfrastructure(app: string): string[] {
+  return SCANNED.flatMap((path) => filesMatching(app, path, REMOVED_INFRASTRUCTURE))
+    .filter((file) => !SETUP_FILES.has(file))
+    .flatMap((file) =>
+      readFileSync(join(app, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          REMOVED_INFRASTRUCTURE.test(text) ? [`${file}:${index + 1}: ${text.trim()}`] : [],
+        ),
+    );
+}
+
+const packageJson = z.object({
+  dependencies: z.record(z.string(), z.string()),
+  devDependencies: z.record(z.string(), z.string()),
+});
+
+/** Every direct dependency with its version range, from dependencies and devDependencies. */
+function directDependencies(app: string): [string, string][] {
+  const pkg = packageJson.parse(JSON.parse(readFileSync(join(app, "package.json"), "utf8")));
+  return [...Object.entries(pkg.dependencies), ...Object.entries(pkg.devDependencies)];
 }
 
 describe("setup on a fresh copy of HEAD", () => {
-  it.each(RUNS)("$label: sets up an App whose check:full passes", (run) => {
+  it.each(RUNS)("$label: sets up an App whose check:full passes", (entry) => {
     const app = exportHead();
 
-    step("node", ["scripts/init-project.ts", run.name, ...run.setupArgs], app);
+    const output = step("node", ["scripts/init-project.ts", entry.name, ...entry.setupArgs], app);
+    expect(output).toContain(`Profile: ${entry.setupArgs[1]}`);
 
-    expect(JSON.parse(readFileSync(join(app, "config/setup.json"), "utf8"))).toEqual(run.record);
+    expect(JSON.parse(readFileSync(join(app, "config/setup.json"), "utf8"))).toEqual(entry.record);
     expect(JSON.parse(readFileSync(join(app, "package.json"), "utf8"))).toMatchObject({
-      name: run.name,
+      name: entry.name,
     });
     expect(filesWithOldName(app)).toEqual([]);
 
     step("pnpm", ["install", "--frozen-lockfile"], app);
     step("pnpm", ["check:full"], app);
+    entry.after?.(app);
   });
 });

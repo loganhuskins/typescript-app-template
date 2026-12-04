@@ -11,7 +11,9 @@
     "build/**",
     "coverage/**",
     "next-env.d.ts",
-    ".claude/**"
+    ".claude/**",
+    // Linted once copied into a Static App, where its imports resolve (`pnpm test:setup`).
+    "src/setup/static/**"
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",
