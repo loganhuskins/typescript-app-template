@@ -23,6 +23,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - Env is parsed only in `src/lib/env.ts`; `.env.example` lists every variable, and the scripts load an optional `.env.local`. The e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
 - Run Fallow after adding, moving or deleting files or exports, and fix its findings instead of ignoring them. Use ast-grep for structural search and codebase-wide rewrites instead of regex; `pnpm lint:glossary` rejects names that use a GLOSSARY.md _Avoid_ term. See `docs/development/analysis.md`.
 - Integration tests are `*.integration.test.ts`; e2e specs live in `e2e/`.
+- `pnpm test:setup` (`src/setup/*.setup.test.ts`, slow, Template only, own CI job, not in `check:full`) sets up a fresh export of `HEAD` per Profile and runs that App's `check:full`; commit first, it tests `HEAD`. A new Profile adds one entry to `RUNS`.
 
 ## Code organisation
 
