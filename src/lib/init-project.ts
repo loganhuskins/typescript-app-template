@@ -14,6 +14,15 @@ export const SETUP_FOLDER = "src/setup";
 /** Files whose Static version differs, copied over the Template by a Static setup. */
 export const STATIC_OVERLAY = "src/setup/static";
 
+/**
+ * Files a GitHub Pages setup adds on top of the Static overlay. A file named `<path>.append` is
+ * added to the end of `<path>`; any other file is copied as it is.
+ */
+export const PAGES_OVERLAY = "src/setup/github-pages";
+
+/** The suffix that marks a Pages overlay file as text to add to the end of an existing file. */
+export const APPEND_SUFFIX = ".append";
+
 /** Server-only paths a Static setup deletes, relative to the repository root. */
 export const STATIC_DELETED_PATHS = [
   // The Example feature and the database.

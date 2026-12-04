@@ -4,12 +4,15 @@ import { loadConfig } from "./src/lib/env";
 
 const loaded = loadConfig(process.env, checkoutPortDefaults(process.cwd()));
 if (!loaded.ok) throw new Error(loaded.error);
-const { e2ePort } = loaded.config;
+const { e2ePort, basePath } = loaded.config;
 
 // The e2e server builds the export and serves it from its own port, so it can run beside
 // `pnpm dev`. Set E2E_BASE_URL to run the same suite against an already served copy of the App.
 const externalBaseUrl = process.env["E2E_BASE_URL"];
-const baseURL = externalBaseUrl ?? `http://localhost:${e2ePort}`;
+// The base URL ends in a slash so the specs can open pages with `./` and `about/`, which stay
+// under `BASE_PATH`; a path starting with `/` would leave it.
+const served = externalBaseUrl ?? `http://localhost:${e2ePort}${basePath}`;
+const baseURL = served.endsWith("/") ? served : `${served}/`;
 
 export default defineConfig({
   testDir: "./e2e",

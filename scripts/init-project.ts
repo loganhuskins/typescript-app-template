@@ -3,6 +3,7 @@
 // Needs no dependencies; Node runs this TypeScript file directly.
 import { spawnSync } from "node:child_process";
 import {
+  appendFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -15,7 +16,9 @@ import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import {
+  APPEND_SUFFIX,
   editStaticPackageJson,
+  PAGES_OVERLAY,
   RENAMED_FILES,
   renameInText,
   SETUP_FOLDER,
@@ -93,12 +96,13 @@ if (unchanged) {
   console.log(`Already set up as "${choices.name}" (${choices.profile}): nothing to change.`);
   process.exit(0);
 }
-if (choices.hosting === "github-pages") {
-  die("GitHub Pages setup is not built yet; use --hosting static.");
-}
 const isStatic = choices.profile === "static";
+const isPages = choices.hosting === "github-pages";
 if (isStatic && !existsSync(STATIC_OVERLAY)) {
   die(`${STATIC_OVERLAY} is missing: a Static setup copies its files over the Template.`);
+}
+if (isPages && !existsSync(PAGES_OVERLAY)) {
+  die(`${PAGES_OVERLAY} is missing: a GitHub Pages setup adds its files to the Static App.`);
 }
 
 /** Every file in a folder, relative to it. */
@@ -107,12 +111,29 @@ function filesIn(folder: string): string[] {
     .filter((entry) => entry.isFile())
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)));
 }
-const overlaid = isStatic ? filesIn(STATIC_OVERLAY) : [];
+const pagesFiles = isPages ? filesIn(PAGES_OVERLAY) : [];
+// Text a Pages setup adds to the end of a file, read now because the overlay folders are deleted.
+const appended = pagesFiles
+  .filter((file) => file.endsWith(APPEND_SUFFIX))
+  .map((file) => ({
+    path: file.slice(0, -APPEND_SUFFIX.length),
+    text: readFileSync(join(PAGES_OVERLAY, file), "utf8"),
+  }));
+// Every file copied over the Template, with the folder it comes from; a Pages file wins.
+const overlaid = new Map<string, string>([
+  ...(isStatic
+    ? filesIn(STATIC_OVERLAY).map((file): [string, string] => [file, STATIC_OVERLAY])
+    : []),
+  ...pagesFiles
+    .filter((file) => !file.endsWith(APPEND_SUFFIX))
+    .map((file): [string, string] => [file, PAGES_OVERLAY]),
+]);
 const deleted: readonly string[] = isStatic ? STATIC_DELETED_PATHS : [];
 
 /** Where a kept file's text comes from after setup: the overlay's copy, else the Template's. */
 function sourceOf(path: string): string | null {
-  if (overlaid.includes(path)) return join(STATIC_OVERLAY, path);
+  const folder = overlaid.get(path);
+  if (folder !== undefined) return join(folder, path);
   const isDeleted = deleted.some((d) => path === d || path.startsWith(`${d}/`));
   return isDeleted || !existsSync(path) ? null : path;
 }
@@ -143,10 +164,10 @@ if (isStatic) {
     rmSync(path, { recursive: true });
     console.log(`deleted ${path}`);
   }
-  for (const path of overlaid) {
+  for (const [path, folder] of overlaid) {
     console.log(`${existsSync(path) ? "replaced" : "added"} ${path}`);
     mkdirSync(dirname(path), { recursive: true });
-    cpSync(join(STATIC_OVERLAY, path), path);
+    cpSync(join(folder, path), path);
   }
   rmSync(SETUP_FOLDER, { recursive: true });
   console.log(`deleted ${SETUP_FOLDER}`);
@@ -156,6 +177,10 @@ for (const { path, text, changes } of edits) {
   for (const change of changes) {
     console.log(`${path}:${change.line}\n  - ${change.before.trim()}\n  + ${change.after.trim()}`);
   }
+}
+for (const { path, text } of appended) {
+  appendFileSync(path, text);
+  console.log(`appended to ${path}`);
 }
 if (packageEdit) {
   writeFileSync("package.json", packageEdit.text);

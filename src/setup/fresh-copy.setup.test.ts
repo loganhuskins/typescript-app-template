@@ -1,7 +1,7 @@
 // The setup suite: each run exports HEAD into a disposable folder outside the repo, runs setup
 // there, installs with a frozen lockfile and runs the generated App's own `pnpm check:full`.
 // Slow, so it runs through `pnpm test:setup` and its own CI job, never `check` or `check:full`.
-// A later Profile adds one entry to RUNS.
+// A later Profile or hosting adds one entry to RUNS.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +15,8 @@ type Run = {
   name: string;
   setupArgs: string[];
   record: object;
+  /** `BASE_PATH` for the App's own check:full, so its build and e2e run under a sub-path. */
+  basePath?: string;
   /** Checks on the set-up App before its check:full runs. */
   before?: (app: string) => void;
   /** Extra checks on the set-up App once its check:full has passed. */
@@ -89,7 +91,8 @@ const RUNS: Run[] = [
       expect(existsSync(join(app, "out/index.html"))).toBe(true);
       expect(existsSync(join(app, "out/about/index.html"))).toBe(true);
       expect(existsSync(join(app, "src/setup"))).toBe(false);
-      expect(filesMatching(app, ".github", /deploy-pages/)).toEqual([]);
+      expect(pagesMentions(app)).toEqual([]);
+      expect(readFileSync(join(app, "out/index.html"), "utf8")).toContain('"/_next/');
       expect(leftoverInfrastructure(app)).toEqual([]);
       expect(unknownPnpmCommands(app)).toEqual([]);
       const dependencies = directDependencies(app);
@@ -105,7 +108,60 @@ const RUNS: Run[] = [
       expect(server.err).toContain("profile static");
     },
   },
+  pagesRun("setup-suite-pages-root", ""),
+  pagesRun("setup-suite-pages-subpath", "/setup-suite-pages-subpath"),
 ];
+
+/** A Static + Pages run, built at the root or under `basePath` (`/<name>`). */
+function pagesRun(name: string, basePath: string): Run {
+  return {
+    label: `Static + Pages at ${basePath === "" ? "the root" : basePath}`,
+    name,
+    setupArgs: ["--profile", "static", "--hosting", "github-pages"],
+    record: { name, profile: "static", hosting: "github-pages" },
+    basePath,
+    after: (app) => {
+      // check:full ran the e2e suite and the build with BASE_PATH set.
+      const home = readFileSync(join(app, "out/index.html"), "utf8");
+      expect(existsSync(join(app, "out/_next"))).toBe(true);
+      expect(home).toContain(`"${basePath}/_next/`);
+      if (basePath !== "") expect(home).not.toContain('"/_next/');
+
+      const workflow = readFileSync(join(app, ".github/workflows/ci.yml"), "utf8");
+      const job = workflow.slice(workflow.indexOf("\n  deploy-pages:"));
+      expect(job).toContain("needs: [check]");
+      expect(job).toContain("github.event_name == 'push' && github.ref == 'refs/heads/main'");
+      expect(job).toMatch(/uses: actions\/configure-pages@v\d+/);
+      expect(job).toContain("BASE_PATH: ${{ steps.pages.outputs.base_path }}");
+      expect(job).toContain("touch out/.nojekyll");
+      expect(job).toMatch(/uses: actions\/upload-pages-artifact@v\d+/);
+      expect(job).toContain("include-hidden-files: true");
+      expect(job).toMatch(/uses: actions\/deploy-pages@v\d+/);
+      expect(job).toContain("path: out");
+      expect(workflow).not.toContain("\n  publish:");
+
+      // The docs name the owner's manual steps.
+      const docs = readFileSync(join(app, "docs/development/github-pages.md"), "utf8");
+      expect(docs).toContain("Source to **GitHub Actions**");
+      expect(docs).toContain("Custom domain");
+      expect(docs).toContain("DNS");
+      const readme = readFileSync(join(app, "README.md"), "utf8");
+      expect(readme).toContain("docs/development/github-pages.md");
+
+      expect(existsSync(join(app, "src/setup"))).toBe(false);
+      expect(leftoverInfrastructure(app)).toEqual([]);
+      expect(unknownPnpmCommands(app)).toEqual([]);
+
+      const repeat = run(
+        "node",
+        ["scripts/init-project.ts", name, "--profile", "static", "--hosting", "github-pages"],
+        app,
+      );
+      expect(repeat.status).toBe(0);
+      expect(repeat.out).toContain("Already set up");
+    },
+  };
+}
 
 // Files that keep the Template name on purpose; the CI leftover check excludes the same two, and
 // the setup folder (the Static overlay's README, AGENTS.md and CI workflow carry the name).
@@ -119,13 +175,19 @@ afterAll(() => {
 });
 
 /** Runs a command outside Vitest's environment and returns its exit status and output. */
-function run(command: string, args: string[], cwd: string, input?: string) {
+function run(
+  command: string,
+  args: string[],
+  cwd: string,
+  input?: string,
+  variables: string[] = [],
+) {
   // The copy runs outside Vitest: drop its variables so the App's own scripts see a normal shell.
   const unset = ["NODE_ENV", "VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID"].flatMap((key) => [
     "-u",
     key,
   ]);
-  const result = spawnSync("env", [...unset, "CI=true", command, ...args], {
+  const result = spawnSync("env", [...unset, "CI=true", ...variables, command, ...args], {
     cwd,
     input,
     encoding: "utf8",
@@ -135,8 +197,14 @@ function run(command: string, args: string[], cwd: string, input?: string) {
 }
 
 /** Runs a command and throws with its full output when it fails, so the suite shows why. */
-function step(command: string, args: string[], cwd: string, input?: string): string {
-  const result = run(command, args, cwd, input);
+function step(
+  command: string,
+  args: string[],
+  cwd: string,
+  input?: string,
+  variables?: string[],
+): string {
+  const result = run(command, args, cwd, input, variables);
   if (result.status !== 0) {
     throw new Error(
       `\`${command} ${args.join(" ")}\` failed (${result.status ?? result.signal}) in ${cwd}:\n${result.out}${result.err}`,
@@ -182,6 +250,12 @@ function filesWithOldName(root: string): string[] {
   return filesMatching(root, ".", new RegExp(TEMPLATE_NAME))
     .map((file) => relative(".", file))
     .filter((file) => !KEEPS_OLD_NAME.includes(file) && !file.startsWith("src/setup/"));
+}
+
+/** Files of a generic App that mention GitHub Pages: its job, its docs or its `.nojekyll` file. */
+function pagesMentions(app: string): string[] {
+  const pages = /github pages|deploy-pages|configure-pages|nojekyll/i;
+  return [...DOCUMENTED, ".github"].flatMap((path) => filesMatching(app, path, pages));
 }
 
 /** Each scanned line, outside the setup command, that names removed infrastructure. */
@@ -240,7 +314,8 @@ describe("setup on a fresh copy of HEAD", () => {
 
     step("pnpm", ["install", "--frozen-lockfile"], app);
     entry.before?.(app);
-    step("pnpm", ["check:full"], app);
+    // The build and the e2e run read BASE_PATH; an empty value is the root.
+    step("pnpm", ["check:full"], app, undefined, [`BASE_PATH=${entry.basePath ?? ""}`]);
     entry.after?.(app);
   });
 });

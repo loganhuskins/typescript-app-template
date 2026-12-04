@@ -11,7 +11,10 @@ describe("formatEnvErrors", () => {
 
 describe("loadConfig", () => {
   it("needs no variables and falls back to the default ports", () => {
-    expect(loadConfig({})).toEqual({ ok: true, config: { port: 3000, e2ePort: 3100 } });
+    expect(loadConfig({})).toEqual({
+      ok: true,
+      config: { port: 3000, e2ePort: 3100, basePath: "" },
+    });
   });
 
   it("returns the formatted problem instead of throwing for an invalid env", () => {
@@ -25,7 +28,7 @@ describe("parseEnv", () => {
   it("reads provided ports", () => {
     expect(parseEnv({ PORT: "3456", E2E_PORT: "3457" })).toEqual({
       ok: true,
-      config: { port: 3456, e2ePort: 3457 },
+      config: { port: 3456, e2ePort: 3457, basePath: "" },
     });
   });
 
@@ -56,4 +59,24 @@ describe("port defaults", () => {
     const result = parseEnv({ PORT: "4000", E2E_PORT: "4100" }, { port: 3200, e2ePort: 3650 });
     expect(result.ok && [result.config.port, result.config.e2ePort]).toEqual([4000, 4100]);
   });
+});
+
+describe("BASE_PATH", () => {
+  it("is empty, the root, when unset or empty", () => {
+    expect(parseEnv({})).toMatchObject({ ok: true, config: { basePath: "" } });
+    expect(parseEnv({ BASE_PATH: "" })).toMatchObject({ ok: true, config: { basePath: "" } });
+  });
+
+  it.each(["/my-app", "/docs/my-app"])("accepts %s", (basePath) => {
+    expect(parseEnv({ BASE_PATH: basePath })).toMatchObject({ ok: true, config: { basePath } });
+  });
+
+  it.each(["my-app", "/my-app/", "/", "/my app", "//my-app"])(
+    "rejects %j and names BASE_PATH",
+    (value) => {
+      const result = parseEnv({ BASE_PATH: value });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.errors.join("\n")).toContain("BASE_PATH");
+    },
+  );
 });

@@ -61,3 +61,37 @@ describe("createStaticServer", () => {
     expect((await fetch(base, { method: "POST" })).status).toBe(405);
   });
 });
+
+describe("createStaticServer under a base path", () => {
+  const based = createStaticServer(root, "/my-app");
+  let basedUrl = "";
+  beforeAll(async () => {
+    await new Promise<void>((done) => based.listen(0, "127.0.0.1", done));
+    const address = based.address();
+    if (address === null || typeof address === "string") throw new Error("server has no port");
+    basedUrl = `http://127.0.0.1:${address.port}`;
+  });
+  afterAll(() => {
+    based.close();
+  });
+
+  it.each([
+    ["/my-app/", "<h1>Home</h1>"],
+    ["/my-app", "<h1>Home</h1>"],
+    ["/my-app/about/", "<h1>About</h1>"],
+    ["/my-app/_next/app.js", "console.log(1)"],
+  ])("serves %s from the export", async (path, body) => {
+    const response = await fetch(basedUrl + path);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(body);
+  });
+
+  it.each(["/", "/about/", "/_next/app.js", "/my-appendix/"])(
+    "answers %s, outside the base path, with the 404 page",
+    async (path) => {
+      const response = await fetch(basedUrl + path);
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe("<h1>Missing</h1>");
+    },
+  );
+});

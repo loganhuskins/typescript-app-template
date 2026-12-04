@@ -31,15 +31,27 @@ function findFile(root: string, requestPath: string): string | null {
   return candidates.find((file) => existsSync(file) && statSync(file).isFile()) ?? null;
 }
 
-/** An HTTP server that serves the export in `root`, answering an unknown path with its 404.html. */
-export function createStaticServer(root: string): Server {
+/** The request path below `basePath` (`/` for the base itself), or null when it is outside it. */
+function stripBasePath(pathname: string, basePath: string): string | null {
+  if (basePath === "") return pathname;
+  if (pathname === basePath) return "/";
+  return pathname.startsWith(`${basePath}/`) ? pathname.slice(basePath.length) : null;
+}
+
+/**
+ * An HTTP server that serves the export in `root`, answering an unknown path with its 404.html.
+ * With a `basePath` (`/name`, no trailing slash) the export is served under it, as a host with
+ * a repository sub-path does, and every path outside it is a 404.
+ */
+export function createStaticServer(root: string, basePath = ""): Server {
   return createServer((request, response) => {
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
     const { pathname } = new URL(request.url ?? "/", "http://localhost");
-    const file = findFile(root, pathname);
+    const below = stripBasePath(pathname, basePath);
+    const file = below === null ? null : findFile(root, below);
     const served = file ?? findFile(root, "/404.html");
     if (served === null) {
       response.writeHead(404, { "Content-Type": CONTENT_TYPES[".txt"] }).end("Not found");

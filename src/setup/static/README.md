@@ -55,7 +55,7 @@ Feature work happens in one git worktree per issue, so the Integration checkout 
 
 ## Configuration
 
-Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.example` documents each one. They are `PORT` and `E2E_PORT` only, for local servers: the export reads no environment at run time. Scripts load an optional `.env.local`.
+Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.example` documents each one. They are `PORT` and `E2E_PORT` for local servers, and `BASE_PATH` for the build (empty is the root of a domain). The export reads no environment at run time. Scripts load an optional `.env.local`.
 
 ## Tests
 
@@ -72,7 +72,7 @@ Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.exampl
 2. Preview: `pnpm preview` serves `out/` on `PORT` (default 3000) with the static file server; run it after `pnpm build`. Open the printed address and click through the pages.
 3. Upload: copy the contents of `out/` to the root of any static host (an object-storage bucket with website hosting, a CDN, or a web server's document root). Serve `index.html` for `/`, and `<page>/index.html` for `/<page>/`.
 
-The site is built for the root of a domain. Hosting under a sub-path is not set up.
+The site is built for the root of a domain. To host it under a sub-path, set `BASE_PATH` for the build, for example `BASE_PATH=/my-app pnpm build`. Next.js inlines it into the pages and assets, so a different path needs a new build. `pnpm preview` and `pnpm test:e2e` read the same variable and serve the export under that path, so run them with the value you built with.
 
 ## CI
 
