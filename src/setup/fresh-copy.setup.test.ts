@@ -15,6 +15,8 @@ type Run = {
   name: string;
   setupArgs: string[];
   record: object;
+  /** Checks on the set-up App before its check:full runs. */
+  before?: (app: string) => void;
   /** Extra checks on the set-up App once its check:full has passed. */
   after?: (app: string) => void;
 };
@@ -65,6 +67,13 @@ const RUNS: Run[] = [
     name: "setup-suite-static",
     setupArgs: ["--profile", "static", "--hosting", "static"],
     record: { name: "setup-suite-static", profile: "static", hosting: "static" },
+    before: (app) => {
+      // The same choices answered at the prompts, with piped input, give the same App.
+      const interactive = exportHead();
+      const answers = "setup-suite-static\nstatic\nstatic\n";
+      step("node", ["scripts/init-project.ts", "--interactive"], interactive, answers);
+      expect(treeOf(interactive)).toEqual(treeOf(app));
+    },
     after: (app) => {
       // check:full ends with `pnpm build`, which writes the export.
       expect(existsSync(join(app, "out/index.html"))).toBe(true);
@@ -98,7 +107,7 @@ afterAll(() => {
 });
 
 /** Runs a command outside Vitest's environment and returns its exit status and output. */
-function run(command: string, args: string[], cwd: string) {
+function run(command: string, args: string[], cwd: string, input?: string) {
   // The copy runs outside Vitest: drop its variables so the App's own scripts see a normal shell.
   const unset = ["NODE_ENV", "VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID"].flatMap((key) => [
     "-u",
@@ -106,6 +115,7 @@ function run(command: string, args: string[], cwd: string) {
   ]);
   const result = spawnSync("env", [...unset, "CI=true", command, ...args], {
     cwd,
+    input,
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });
@@ -113,8 +123,8 @@ function run(command: string, args: string[], cwd: string) {
 }
 
 /** Runs a command and throws with its full output when it fails, so the suite shows why. */
-function step(command: string, args: string[], cwd: string): string {
-  const result = run(command, args, cwd);
+function step(command: string, args: string[], cwd: string, input?: string): string {
+  const result = run(command, args, cwd, input);
   if (result.status !== 0) {
     throw new Error(
       `\`${command} ${args.join(" ")}\` failed (${result.status ?? result.signal}) in ${cwd}:\n${result.out}${result.err}`,
@@ -143,6 +153,17 @@ function filesMatching(root: string, path: string, pattern: RegExp): string[] {
   return readdirSync(full, { withFileTypes: true })
     .filter((entry) => !(entry.isDirectory() && SKIPPED_FOLDERS.has(entry.name)))
     .flatMap((entry) => filesMatching(root, join(path, entry.name), pattern));
+}
+
+/** Every file under `root` mapped to its text, so two Apps compare equal only when identical. */
+function treeOf(root: string): Record<string, string> {
+  const files = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+    .filter((file) => !file.split("/").some((part) => SKIPPED_FOLDERS.has(part)));
+  return Object.fromEntries(
+    files.toSorted().map((file) => [file, readFileSync(join(root, file), "utf8")]),
+  );
 }
 
 function filesWithOldName(root: string): string[] {
@@ -189,6 +210,7 @@ describe("setup on a fresh copy of HEAD", () => {
     expect(filesWithOldName(app)).toEqual([]);
 
     step("pnpm", ["install", "--frozen-lockfile"], app);
+    entry.before?.(app);
     step("pnpm", ["check:full"], app);
     entry.after?.(app);
   });
