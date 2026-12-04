@@ -45,6 +45,8 @@ git push -u origin HEAD:<issue>-<slug>
 gh pr create    # body: Closes #<issue>
 ```
 
+Then label it `release:*`, or leave it unlabelled, per `releasing.md`.
+
 Merge PRs with a merge commit, not a squash, so the cleanup safeguards below can tell the branch is merged.
 
 ## Clean up

@@ -88,7 +88,7 @@ Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.exampl
 
 ## Release
 
-Pushing a semver tag (`git tag v1.2.3 && git push origin v1.2.3`) runs `.github/workflows/release.yml`, which publishes a private image to `ghcr.io/<owner>/<repo>` (lowercased from `github.repository`) tagged `1.2.3`, `1.2`, `1` and `sha-<short>`, never `latest`, and prints the digest in the run summary. See `docs/development/docker.md` to pin it.
+Every green push to `main` publishes a private image to `ghcr.io/<owner>/<repo>` (lowercased from `github.repository`) tagged `sha-<short>`. A merged PR labelled `release:patch`, `release:minor` or `release:major` also makes a Release: a `v1.2.3` tag, a GitHub Release and the image tags `1.2.3`, `1.2` and `1`, never `latest`. Agents pick the label; see `docs/development/releasing.md`, and `docs/development/docker.md` to pin a Release.
 
 ## Agent tooling
 

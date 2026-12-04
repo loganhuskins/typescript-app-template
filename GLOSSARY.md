@@ -23,3 +23,6 @@ _Avoid_: Todo, item, bookmark
 **Integration checkout**:
 The main clone of a repository, kept on `main`, where finished work is integrated; feature work happens in worktrees instead.
 _Avoid_: Main worktree, primary checkout
+
+**Release**:
+A versioned, published image of an App, with a semver tag and release notes. Publishing a Release makes a version available; it never runs it, so a Release is not a deploy.

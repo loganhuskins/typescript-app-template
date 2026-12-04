@@ -1,8 +1,12 @@
 name: Release
 
+# Called by ci.yml's publish job after every green push to main, and run directly on a manual v*
+# tag push. Every run publishes sha-<short>. On main, a release:* label on a PR merged since the
+# latest tag also makes a Release. See docs/development/releasing.md.
 on:
   push:
     tags: ["v*"]
+  workflow_call:
 
 permissions:
   contents: read
@@ -11,17 +15,45 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Two runs at once could compute the same next version; queue them, never cancel one.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
       packages: write
+      pull-requests: read
     env:
       REGISTRY: ghcr.io
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The release plan reads the tags and the history since the latest one.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
 
       # GHCR requires a lowercase image name; derive it from the repository.
       - name: Compute image name
         run: echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # A manual tag push already names its version; on main the labels decide.
+      - name: Plan the Release
+        id: plan
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            { echo "release=false"; echo "version=${GITHUB_REF_NAME#v}"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/release-plan.ts
 
       - uses: docker/setup-buildx-action@v3
 
@@ -31,7 +63,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Tags 1.2.3, 1.2, 1 and sha-<short>. Never latest.
+      # Always sha-<short>; with a version also 1.2.3, 1.2 and 1. Never latest.
       - name: Image metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -39,11 +71,13 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           flavor: latest=false
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{version}},value=${{ steps.plan.outputs.version }},enable=${{ steps.plan.outputs.version != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.plan.outputs.version }},enable=${{ steps.plan.outputs.version != '' }}
+            type=semver,pattern={{major}},value=${{ steps.plan.outputs.version }},enable=${{ steps.plan.outputs.version != '' }}
             type=sha
 
+      # provenance: false keeps each image one registry version, with no untagged attestation
+      # manifests for cleanup to leave behind.
       - name: Build and push
         id: push
         uses: docker/build-push-action@v6
@@ -51,8 +85,16 @@ jobs:
           context: .
           file: deploy/Dockerfile
           push: true
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      # After the push, so a failed build never leaves a tag without an image.
+      - name: Create the Release
+        if: steps.plan.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: gh release create "v${VERSION}" --target "$GITHUB_SHA" --title "v${VERSION}" --generate-notes
 
       - name: Report the image digest
         env:
@@ -71,3 +113,6 @@ jobs:
             echo "${TAGS}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete old images
+        run: node scripts/prune-images.ts

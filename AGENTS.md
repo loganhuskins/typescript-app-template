@@ -68,7 +68,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
 
 - **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, writes its fixed `PORT`/`E2E_PORT` to `.env.local`, installs dependencies and the Playwright browser, and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
-- **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.
+- **Finish**: push the branch and open a PR whose body says `Closes #<issue>`. Decide whether it is a Release and label it yourself, per `docs/development/releasing.md`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
 - **Orchestrating** a spec's tickets in parallel: run `/implement-spec`, with the repo specifics in `docs/agents/delegation.md`.
 
@@ -78,7 +78,8 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 
 ## More detail
 
-- `docs/development/docker.md`: the production image, `deploy/compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, releasing to GHCR (`.github/workflows/release.yml`, tag `v*`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows). Image contents: `deploy/Dockerfile` and `deploy/Dockerfile.dockerignore` (the build context is the repo root); run the e2e suite against it with `E2E_BASE_URL`.
+- `docs/development/docker.md`: the production image, `deploy/compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, pinning a published image. Image contents: `deploy/Dockerfile` and `deploy/Dockerfile.dockerignore` (the build context is the repo root); run the e2e suite against it with `E2E_BASE_URL`.
+- `docs/development/releasing.md`: `release:*` PR labels, what the `publish` job does, manual tags and image retention (`.github/workflows/release.yml`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows).
 - `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.
