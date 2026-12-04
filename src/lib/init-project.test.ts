@@ -192,10 +192,37 @@ describe("init:project choices", () => {
     expect(snapshot()).toEqual(after);
   });
 
-  it("stops a valid Static choice with a not-built-yet error and changes no file", () => {
+  it("stops GitHub Pages hosting with a not-built-yet error and changes no file", () => {
     const result = run("my-app", "--profile", "static", "--hosting", "github-pages");
     expect(result.status).toBe(1);
-    expect(result.err).toContain("Static setup is not built yet");
+    expect(result.err).toContain("GitHub Pages setup is not built yet");
     expect(snapshot()).toEqual({ ...files, [record]: null });
+  });
+
+  it("stops a Static setup without the overlay folder and changes no file", () => {
+    const result = run("my-app", "--profile", "static", "--hosting", "static");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("src/setup/static is missing");
+    expect(snapshot()).toEqual({ ...files, [record]: null });
+  });
+
+  const staticRecord = { name: "my-app", profile: "static", hosting: "static" };
+
+  it("exits 0 and changes no file when a Static App repeats its choices", () => {
+    mkdirSync(join(dir, "config"));
+    writeFileSync(join(dir, record), JSON.stringify(staticRecord));
+    const result = run("my-app", "--profile", "static", "--hosting", "static");
+    expect(result.status).toBe(0);
+    expect(result.out).toContain("Already set up");
+    expect(snapshot()).toEqual({ ...files, [record]: JSON.stringify(staticRecord) });
+  });
+
+  it("fails on a Server request in a Static App, naming the current choices", () => {
+    mkdirSync(join(dir, "config"));
+    writeFileSync(join(dir, record), JSON.stringify(staticRecord));
+    const result = run("my-app", "--profile", "server");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("profile static, hosting static");
+    expect(snapshot()).toEqual({ ...files, [record]: JSON.stringify(staticRecord) });
   });
 });

@@ -5,6 +5,7 @@
     "scripts/worktree-new",
     ".next/**",
     ".next-e2e/**",
+    "out/**",
     "next-env.d.ts",
     ".claude/worktrees/**"
   ]

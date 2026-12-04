@@ -1,14 +1,27 @@
 // Sets up a generated App: `pnpm init:project [name] [--profile static|server]
 // [--hosting github-pages|static] [--interactive]`. Run once, from the repo root.
 // Needs no dependencies; Node runs this TypeScript file directly.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import {
+  editStaticPackageJson,
   RENAMED_FILES,
   renameInText,
+  SETUP_FOLDER,
   SETUP_RECORD_PATH,
+  STATIC_DELETED_PATHS,
+  STATIC_OVERLAY,
   TEMPLATE_NAME,
 } from "../src/lib/init-project.ts";
 import {
@@ -80,30 +93,90 @@ if (unchanged) {
   console.log(`Already set up as "${choices.name}" (${choices.profile}): nothing to change.`);
   process.exit(0);
 }
-if (choices.profile === "static") die("Static setup is not built yet.");
+if (choices.hosting === "github-pages") {
+  die("GitHub Pages setup is not built yet; use --hosting static.");
+}
+const isStatic = choices.profile === "static";
+if (isStatic && !existsSync(STATIC_OVERLAY)) {
+  die(`${STATIC_OVERLAY} is missing: a Static setup copies its files over the Template.`);
+}
+
+/** Every file in a folder, relative to it. */
+function filesIn(folder: string): string[] {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)));
+}
+const overlaid = isStatic ? filesIn(STATIC_OVERLAY) : [];
+const deleted: readonly string[] = isStatic ? STATIC_DELETED_PATHS : [];
+
+/** Where a kept file's text comes from after setup: the overlay's copy, else the Template's. */
+function sourceOf(path: string): string | null {
+  if (overlaid.includes(path)) return join(STATIC_OVERLAY, path);
+  const isDeleted = deleted.some((d) => path === d || path.startsWith(`${d}/`));
+  return isDeleted || !existsSync(path) ? null : path;
+}
 
 // Read and rename everything before writing anything, so a failure changes no file.
 const edits: { path: string; text: string; changes: ReturnType<typeof renameInText>["changes"] }[] =
   [];
 for (const path of RENAMED_FILES) {
-  if (!existsSync(path)) continue;
-  const result = renameInText(readFileSync(path, "utf8"), choices.name);
+  const source = sourceOf(path);
+  if (source === null) continue;
+  const result = renameInText(readFileSync(source, "utf8"), choices.name);
   if (result.changes.length > 0) edits.push({ path, ...result });
 }
 const total = edits.reduce((sum, edit) => sum + edit.changes.length, 0);
 if (total === 0) {
   die(`Nothing to rename: "${TEMPLATE_NAME}" is not in ${RENAMED_FILES.join(", ")}.`);
 }
+let packageEdit: ReturnType<typeof editStaticPackageJson> | null = null;
+if (isStatic) {
+  const packageText = edits.find((edit) => edit.path === "package.json")?.text;
+  packageEdit = editStaticPackageJson(packageText ?? readFileSync("package.json", "utf8"));
+}
 
-console.log(`Profile: ${choices.profile}`);
+console.log(`Profile: ${choices.profile}${choices.hosting ? `, hosting ${choices.hosting}` : ""}`);
+if (isStatic) {
+  for (const path of deleted) {
+    if (!existsSync(path)) continue;
+    rmSync(path, { recursive: true });
+    console.log(`deleted ${path}`);
+  }
+  for (const path of overlaid) {
+    console.log(`${existsSync(path) ? "replaced" : "added"} ${path}`);
+    mkdirSync(dirname(path), { recursive: true });
+    cpSync(join(STATIC_OVERLAY, path), path);
+  }
+  rmSync(SETUP_FOLDER, { recursive: true });
+  console.log(`deleted ${SETUP_FOLDER}`);
+}
 for (const { path, text, changes } of edits) {
   writeFileSync(path, text);
   for (const change of changes) {
     console.log(`${path}:${change.line}\n  - ${change.before.trim()}\n  + ${change.after.trim()}`);
   }
 }
+if (packageEdit) {
+  writeFileSync("package.json", packageEdit.text);
+  for (const removal of packageEdit.removed) console.log(`package.json: removed ${removal}`);
+}
 mkdirSync(dirname(SETUP_RECORD_PATH), { recursive: true });
 writeFileSync(SETUP_RECORD_PATH, `${JSON.stringify(choices, null, 2)}\n`);
-console.log(
-  `\nRenamed ${total} line(s) to "${choices.name}" and wrote ${SETUP_RECORD_PATH}. Review with git diff, then commit.`,
-);
+console.log(`\nRenamed ${total} line(s) to "${choices.name}" and wrote ${SETUP_RECORD_PATH}.`);
+if (!isStatic) {
+  console.log("Review with git diff, then commit.");
+  process.exit(0);
+}
+
+/** Runs a pnpm command in the foreground and returns whether it passed. */
+function pnpm(...args: string[]): boolean {
+  console.log(`\n$ pnpm ${args.join(" ")}`);
+  return spawnSync("pnpm", args, { stdio: "inherit" }).status === 0;
+}
+// CI makes pnpm freeze the lockfile by default; this install exists to refresh it.
+if (!pnpm("install", "--no-frozen-lockfile"))
+  die("\npnpm install failed; fix it, then run it again.");
+if (!pnpm("check"))
+  die("\nThe Static App is set up, but pnpm check failed. Fix it before committing.");
+console.log("\nThe Static App is set up and pnpm check passed. Review with git diff, then commit.");

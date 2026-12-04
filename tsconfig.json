@@ -39,5 +39,7 @@
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".claude/worktrees", ".next-e2e"]
+  // The Static overlay imports files it replaces or keeps, so it compiles only once copied into a
+  // Static App (`pnpm test:setup` checks it there).
+  "exclude": ["node_modules", ".claude/worktrees", ".next-e2e", "src/setup/static"]
 }
