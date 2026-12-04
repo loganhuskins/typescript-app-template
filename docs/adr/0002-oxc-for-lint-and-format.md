@@ -6,5 +6,3 @@ Oxlint (with type-aware rules) is the only linter and Oxfmt is the only formatte
 
 - Oxfmt is pre-1.0, so it is pinned to an exact version: an upgrade may reformat files.
 - Some rules, such as React's rules of hooks, are off by default and are enabled explicitly in `.oxlintrc.json`.
-
-Evidence: `docs/research/oxlint.md` and `docs/research/oxfmt.md` on branches `research/oxlint` and `research/oxfmt`.
