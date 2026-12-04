@@ -196,7 +196,7 @@ function unknownPnpmCommands(app: string): string[] {
     .object({ scripts: z.record(z.string(), z.string()) })
     .parse(JSON.parse(readFileSync(join(app, "package.json"), "utf8")));
   return DOCUMENTED.flatMap((path) => filesMatching(app, path, /pnpm [a-z]/)).flatMap((file) =>
-    [...readFileSync(join(app, file), "utf8").matchAll(/pnpm ([a-z][\w:-]*)/g)]
+    [...readFileSync(join(app, file), "utf8").matchAll(/(?:`|^)pnpm ([a-z][\w:-]*)/gm)]
       .map((match) => match[1] ?? "")
       .filter((name) => !(name in scripts) && !PNPM_COMMANDS.has(name))
       .map((name) => `${file}: pnpm ${name}`),
