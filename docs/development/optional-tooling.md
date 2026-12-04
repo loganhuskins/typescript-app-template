@@ -1,6 +1,6 @@
 # Optional tooling and telemetry
 
-Serena, Effect, tRPC and fast-check are not installed (ADR 0006). The Example feature shows that plain TypeScript, Zod and Server Actions cover a typical App. Add one of these only when its trigger below is true, in its own pull request. Versions are the registry latest on 2026-11-29; re-check before adopting. Evidence: `docs/research/optional-tooling.md` on branch `research/optional-tooling`.
+Serena, Effect, tRPC and fast-check are not installed (ADR 0006). The Example feature shows that plain TypeScript, Zod and Server Actions cover a typical App. Add one of these only when its trigger below is true, in its own pull request. Versions are the registry latest on 2026-11-29; re-check before adopting.
 
 | Tool       | Adopt when                                                                                                             | Keep off when                             |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |

@@ -1,6 +1,6 @@
 # Code analysis: Fallow and ast-grep
 
-Both tools are pinned devDependencies. Evidence: the `research/fallow-ast-grep` branch.
+Both tools are pinned devDependencies.
 
 ## Fallow
 

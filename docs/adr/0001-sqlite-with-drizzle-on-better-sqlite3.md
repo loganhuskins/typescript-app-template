@@ -6,5 +6,3 @@ This applies to Server Apps; a Static App has no database (ADR 0007). Each Serve
 
 - `better-sqlite3` is listed in Next.js `serverExternalPackages`, and the deploy-time migrate step needs production `node_modules` in the image alongside the standalone server.
 - Revisit `node:sqlite` once Drizzle 1.0 is stable.
-
-Evidence: `docs/research/sqlite-driver.md` on branch `research/sqlite-driver`.
