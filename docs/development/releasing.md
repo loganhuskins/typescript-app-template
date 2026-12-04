@@ -17,12 +17,13 @@ Pick the level from the point of view of the person who runs the image:
 - `release:minor`: a new feature or a visible change in behaviour.
 - `release:patch`: a fix, or a production dependency bump.
 
-The rules above are the default; use judgement on a change they do not cover. Use exactly one label. Create it first, because an App generated from the Template starts with no labels:
+The rules above are the default; use judgement on a change they do not cover. Use exactly one label:
 
 ```sh
-gh label create release:minor --force --color 0E8A16 --description "Release on merge"
 gh pr edit <number> --add-label release:minor
 ```
+
+`ci.yml`'s `labels` job creates the three `release:*` labels on every push to `main`, so they already exist (see "Labels" below).
 
 Only PRs into `main` need a label. In `/implement-spec`, label the integration PR, not the ticket PRs into the integration branch.
 
@@ -39,6 +40,12 @@ Only PRs into `main` need a label. In `/implement-spec`, label the integration P
 Runs on `main` queue and never cancel each other, so two merges cannot compute the same version. A queued run that a newer push replaces loses nothing: the next run still reads every PR since the latest tag. The one loss is a manual tag push: if its run is still waiting when a newer merge queues behind it, GitHub cancels it, and you re-run it from the Actions tab.
 
 The workflow uses `GITHUB_TOKEN` only: `contents: write` for the tag and Release, `packages: write` for the image and cleanup. It never names the owner or repository; the image is `ghcr.io/<owner>/<repo>`, from `github.repository` lowercased. Tags pushed with `GITHUB_TOKEN` do not start other workflows, which is why one job tags and publishes. `package.json`'s `version` stays `0.0.0`; the git tag is the version.
+
+## Labels
+
+GitHub copies a template's files into a new App but not its labels. `ci.yml`'s `labels` job runs on every push to `main`, in parallel with `check` and `docker` and never on a pull request, and runs `gh label create --force` for the five triage labels (`docs/agents/triage-labels.md`) and the three `release:*` labels. The list in the job is the single source of truth: a colour or description edited by hand is reset on the next push, so change a label there. Labels not on the list are never changed or deleted. It uses `GITHUB_TOKEN` with `issues: write` only.
+
+A new App usually gets its labels with no setup: GitHub normally runs push workflows on the initial commit it makes when generating a repository from a template, and this job does not wait on `check`, which fails on that commit until `pnpm init:project` runs. GitHub does not document that trigger, and it has been reported not to fire every time, so at the latest the labels appear on the first push to `main`.
 
 ## Release by hand
 
