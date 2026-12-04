@@ -70,6 +70,7 @@ Feature work happens in a git worktree, one issue per worktree, so the Integrati
 - **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, writes its fixed `PORT`/`E2E_PORT` to `.env.local`, installs dependencies and the Playwright browser, and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
+- **Implementing** one issue with `/implement`: first run `scripts/worktree-new <issue> <slug>` and work inside that worktree, even though the skill says to commit to the current branch. Then follow the steps in `docs/agents/delegation.md` ("A single issue").
 - **Orchestrating** a spec's tickets in parallel: run `/implement-spec`, with the repo specifics in `docs/agents/delegation.md`.
 
 ## Role agents
