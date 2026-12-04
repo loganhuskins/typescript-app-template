@@ -69,7 +69,7 @@ Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.exampl
 `pnpm build` writes the whole site to `out/`: `index.html`, one `<page>/index.html` for each page, and the hashed assets under `_next/`. Nothing else is needed to serve it.
 
 1. Build: `pnpm build`.
-2. Preview: `pnpm preview` serves `out/` locally. Open the printed address and click through the pages.
+2. Preview: `pnpm preview` serves `out/` on `PORT` (default 3000) with the static file server; run it after `pnpm build`. Open the printed address and click through the pages.
 3. Upload: copy the contents of `out/` to the root of any static host (an object-storage bucket with website hosting, a CDN, or a web server's document root). Serve `index.html` for `/`, and `<page>/index.html` for `/<page>/`.
 
 The site is built for the root of a domain. Hosting under a sub-path is not set up.

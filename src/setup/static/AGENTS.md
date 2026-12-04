@@ -18,7 +18,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 
 - Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine and prints the fix for each failure. Run it first when node, pnpm or Playwright misbehaves. It is a shell script because pnpm may be the broken tool.
 - `pnpm check` while working, `pnpm check:full` before opening a PR. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
-- `pnpm build` writes the static export to `out/`; `pnpm preview` serves it with the static file server, as a host would. `pnpm test:e2e` builds a fresh export and runs the browser tests against it with the same server, so no Next.js server runs.
+- `pnpm build` writes the static export to `out/`; `pnpm preview` serves it on `PORT` with the static file server, as a host would; run it after `pnpm build`. `pnpm test:e2e` builds a fresh export and runs the browser tests against it with the same server, so no Next.js server runs.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`.
 - Run tools through their scripts, which carry the config paths (`config/`).
 - Env is parsed only in `src/lib/env.ts`; `.env.example` lists every variable, and the scripts load an optional `.env.local`. The only variables are `PORT` and `E2E_PORT`; the export reads no environment at run time.
