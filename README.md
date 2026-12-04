@@ -14,13 +14,18 @@ All dependencies are pinned to exact versions.
 
 ## Prerequisites
 
-- Node 26.13.1 (the `engines.node` field in `package.json`) and pnpm 12.23.0 (the `packageManager` field). `mise.toml` pins both: run `mise install`, or enable pnpm with Corepack or install the versions directly. Every command below assumes `pnpm` is on your `PATH`.
-- Docker with Compose, only for the Docker section
+- [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. It is the one supported way to get Node and pnpm: `mise.toml` pins Node 26.13.1 (the `engines.node` field in `package.json`) and pnpm 12.23.0 (the `packageManager` field), and `mise install` installs both.
+- Docker with Compose, for `pnpm check:container` and the Docker section
+
+`scripts/doctor` checks the machine: Node and pnpm versions, mise, Docker and the Playwright Chromium build. It prints the fix for each failed check and exits non-zero. It is a shell script, so it runs when pnpm itself is broken.
 
 ## Quick start
 
 ```sh
+mise install
 pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+scripts/doctor
 pnpm dev        # http://localhost:3000, needs no .env file
 pnpm check      # format check, lint, glossary check, typecheck, unit tests
 ```
@@ -36,7 +41,7 @@ Run `pnpm check:full` before opening a pull request.
 
 ## Worktree workflow
 
-Feature work happens in one git worktree per issue, so the Integration checkout stays on a clean `main` (ADR 0003). `scripts/worktree-new <issue> <slug>` creates `.claude/worktrees/<issue>-<slug>` with its own dependencies and its own `PORT` and `E2E_PORT`. Push the branch and open a pull request whose body says `Closes #<issue>`. The full create-to-remove steps are in `docs/development/worktrees.md`.
+Feature work happens in one git worktree per issue, so the Integration checkout stays on a clean `main` (ADR 0003). `scripts/worktree-new <issue> <slug>` creates `.claude/worktrees/<issue>-<slug>` with its own dependencies and its own `PORT` and `E2E_PORT`, installs the Playwright browser and runs `scripts/doctor`. Push the branch and open a pull request whose body says `Closes #<issue>`. The full create-to-remove steps are in `docs/development/worktrees.md`.
 
 ## Scripts
 
@@ -79,7 +84,7 @@ Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.exampl
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: frozen-lockfile install, format check, lint, typecheck, unit, integration and e2e tests, the build and Fallow (`pnpm fallow`; see `docs/development/analysis.md`, which also covers ast-grep), plus a separate job that builds the Docker image.
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: a frozen-lockfile install and the Playwright browser, then `pnpm check:full`, the same gate as local work (see `docs/development/analysis.md` for Fallow and ast-grep), plus a separate job that builds the Docker image.
 
 ## Release
 

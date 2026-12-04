@@ -35,12 +35,15 @@ touch "$path/.env.local"
 { grep -Ev '^(PORT|E2E_PORT)=' "$path/.env.local" || true; node "$path/scripts/worktree-ports.ts" "$path"; } >"$path/.env.local.tmp"
 mv "$path/.env.local.tmp" "$path/.env.local"
 
-# Install dependencies with whichever package manager the lockfile names.
+# Install dependencies and the Playwright browser. If the install fails, the doctor names the broken tool.
 cd "$path"
-if   [[ -f pnpm-lock.yaml ]];    then pnpm install --frozen-lockfile >&2
-elif [[ -f bun.lock || -f bun.lockb ]]; then bun install --frozen-lockfile >&2
-elif [[ -f yarn.lock ]];         then yarn install --frozen-lockfile >&2
-elif [[ -f package-lock.json ]]; then npm ci >&2
-fi
+pnpm install --frozen-lockfile >&2 || { scripts/doctor >&2; exit 1; }
+pnpm exec playwright install chromium >&2 || { scripts/doctor >&2; exit 1; }
+
+# Check the machine. The path is printed either way; a failed check makes the exit status non-zero.
+# The worktree stays in place; fix the machine and rerun scripts/doctor there.
+status=0
+scripts/doctor >&2 || status=$?
 
 echo "$path"
+exit "$status"
