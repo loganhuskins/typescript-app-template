@@ -7,12 +7,15 @@
 id: glossary-avoided-terms
 language: tsx
 severity: error
+# shadcn/ui components use the library's own `variant` names.
+ignores:
+  - src/components/ui/**
 message: This name uses a term GLOSSARY.md says to avoid; use the glossary term.
 rule:
   # Three spellings of a term as one word of the name: lower (todoList, my_todo), Capitalised
   # (TodoList, taskTodo) and UPPER (TODO_LIST).
   regex: >-
-    (?:^|[^A-Za-z])(?:boilerplate|starter|scaffold|project|service|instance|todo|item|bookmark)s?(?:$|[^a-z])|(?:Boilerplate|Starter|Scaffold|Project|Service|Instance|Todo|Item|Bookmark)s?(?:$|[^a-z])|(?:^|[^A-Za-z])(?:BOILERPLATE|STARTER|SCAFFOLD|PROJECT|SERVICE|INSTANCE|TODO|ITEM|BOOKMARK)S?(?:$|[^A-Z])
+    (?:^|[^A-Za-z])(?:boilerplate|starter|scaffold|project|service|instance|todo|item|bookmark|mode|flavour|variant|template)s?(?:$|[^a-z])|(?:Boilerplate|Starter|Scaffold|Project|Service|Instance|Todo|Item|Bookmark|Mode|Flavour|Variant|Template)s?(?:$|[^a-z])|(?:^|[^A-Za-z])(?:BOILERPLATE|STARTER|SCAFFOLD|PROJECT|SERVICE|INSTANCE|TODO|ITEM|BOOKMARK|MODE|FLAVOUR|VARIANT|TEMPLATE)S?(?:$|[^A-Z])
   any:
     - { kind: identifier, inside: { kind: variable_declarator, field: name } }
     - { kind: identifier, inside: { kind: function_declaration, field: name } }

@@ -14,9 +14,11 @@ export const tasks = sqliteTable(
     title: text("title").notNull(),
     notes: text("notes"),
     status: text("status", { enum: TASK_STATUSES }).notNull().default("open"),
+    // ast-grep-ignore: glossary-avoided-terms
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch('subsec') * 1000)`),
+    // ast-grep-ignore: glossary-avoided-terms
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch('subsec') * 1000)`),

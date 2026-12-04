@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Tasks share one database, so the suite runs serially.
+// ast-grep-ignore: glossary-avoided-terms
 test.describe.configure({ mode: "serial" });
 
 const tasksList = (page: Page) => page.getByRole("list", { name: "Tasks" });

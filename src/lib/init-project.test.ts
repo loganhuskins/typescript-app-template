@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -29,7 +29,10 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 function run(...args: string[]) {
-  const result = spawnSync("node", [script, ...args], { cwd: dir, encoding: "utf8" });
+  return runWith("", ...args);
+}
+function runWith(input: string, ...args: string[]) {
+  const result = spawnSync("node", [script, ...args], { cwd: dir, encoding: "utf8", input });
   return { status: result.status, out: result.stdout, err: result.stderr };
 }
 const read = (path: string) => readFileSync(join(dir, path), "utf8");
@@ -59,7 +62,7 @@ describe("init:project", () => {
     (name) => {
       const result = run(name);
       expect(result.status).toBe(1);
-      expect(result.err).toContain("Invalid App name");
+      expect(result.err).toMatch(/Invalid App name|Unknown option/);
       expect(read("README.md")).toBe(files["README.md"]);
     },
   );
@@ -70,10 +73,129 @@ describe("init:project", () => {
     expect(result.err).toContain("Usage: pnpm init:project <name>");
   });
 
-  it("fails when the Template name is already gone", () => {
+  it("fails when the Template name is missing and no setup was recorded", () => {
+    rmSync(join(dir, "README.md"));
+    for (const path of [
+      "package.json",
+      "AGENTS.md",
+      "deploy/compose.yaml",
+      "deploy/secrets.op.env",
+      "src/app/layout.tsx",
+    ]) {
+      writeFileSync(join(dir, path), "nothing\n");
+    }
+    const result = run("my-app");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("Nothing to rename");
+    expect(existsSync(join(dir, record))).toBe(false);
+  });
+
+  it("skips listed files that do not exist", () => {
+    rmSync(join(dir, "deploy"), { recursive: true });
+    const result = run("my-app");
+    expect(result.status).toBe(0);
+    expect(read("README.md")).toBe("# my-app\n\nBody.\n");
+  });
+});
+
+const record = "config/setup.json";
+const serverRecord = { name: "my-app", profile: "server", hosting: null };
+
+function snapshot() {
+  return Object.fromEntries(
+    [...Object.keys(files), record].map((p) => [p, existsSync(join(dir, p)) ? read(p) : null]),
+  );
+}
+
+describe("init:project choices", () => {
+  it("records a Server setup with no terminal", () => {
     expect(run("my-app").status).toBe(0);
-    const again = run("other-app");
+    expect(JSON.parse(read(record))).toEqual(serverRecord);
+  });
+
+  it("produces the same result with --profile server", () => {
+    run("my-app");
+    const expected = snapshot();
+    rmSync(dir, { recursive: true });
+    mkdirSync(dir);
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), content);
+    }
+    expect(run("my-app", "--profile", "server").status).toBe(0);
+    expect(snapshot()).toEqual(expected);
+  });
+
+  it("produces the same result from piped answers with --interactive", () => {
+    run("my-app");
+    const expected = snapshot();
+    rmSync(dir, { recursive: true });
+    mkdirSync(dir);
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), content);
+    }
+    expect(runWith("my-app\nserver\n", "--interactive").status).toBe(0);
+    expect(snapshot()).toEqual(expected);
+  });
+
+  it("asks only for the choices not given as flags", () => {
+    const result = runWith("server\n", "my-app", "--interactive");
+    expect(result.status).toBe(0);
+    expect(JSON.parse(read(record))).toEqual(serverRecord);
+  });
+
+  it("fails with no terminal when the name is missing, showing an example", () => {
+    const result = run("--profile", "server");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain(
+      "pnpm init:project my-app --profile static --hosting github-pages",
+    );
+    expect(snapshot()).toEqual({ ...files, [record]: null });
+  });
+
+  it("fails with no terminal when Static has no hosting, naming the flag", () => {
+    const result = run("my-app", "--profile", "static");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("--hosting");
+    expect(snapshot()).toEqual({ ...files, [record]: null });
+  });
+
+  it.each([
+    [["my-app", "--profile", "desktop"], "Invalid Profile"],
+    [["my-app", "--profile", "static", "--hosting", "ftp"], "Invalid hosting"],
+    [["my-app", "--profile", "server", "--hosting", "static"], "--hosting"],
+    [["my-app", "--bogus"], "bogus"],
+  ])("rejects %j and changes no file", (args, message) => {
+    const result = run(...args);
+    expect(result.status).toBe(1);
+    expect(result.err).toContain(message);
+    expect(snapshot()).toEqual({ ...files, [record]: null });
+  });
+
+  it("exits 0 and changes no file on a repeat with the same choices", () => {
+    run("my-app");
+    const after = snapshot();
+    const again = run("my-app", "--profile", "server");
+    expect(again.status).toBe(0);
+    expect(again.out).toContain("Already set up");
+    expect(snapshot()).toEqual(after);
+  });
+
+  it("fails on a repeat with different choices, naming the current ones", () => {
+    run("my-app");
+    const after = snapshot();
+    const again = run("my-app", "--profile", "static", "--hosting", "static");
     expect(again.status).toBe(1);
-    expect(again.err).toContain("Nothing to rename");
+    expect(again.err).toContain("my-app");
+    expect(again.err).toContain("server");
+    expect(snapshot()).toEqual(after);
+  });
+
+  it("stops a valid Static choice with a not-built-yet error and changes no file", () => {
+    const result = run("my-app", "--profile", "static", "--hosting", "github-pages");
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("Static setup is not built yet");
+    expect(snapshot()).toEqual({ ...files, [record]: null });
   });
 });
