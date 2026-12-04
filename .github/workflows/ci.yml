@@ -23,12 +23,14 @@ jobs:
       - uses: actions/checkout@v4
 
       # An App generated from the Template must run `pnpm init:project <name>`. Skipped in the
-      # Template itself. Two files legitimately hold the name: the rename script's constant and
-      # this step. See "Creating an App" in README.md.
+      # Template itself. Three places legitimately hold the name: the rename script's constant,
+      # this step, and the setup folder (a Server App keeps the Static overlay, whose README,
+      # AGENTS.md and CI workflow carry the name until a Static setup renames them). See "Creating
+      # an App" in README.md.
       - name: Fail if the Template name is left over
         if: github.event.repository.name != 'typescript-app-template'
         run: |
-          if git grep -n -I -F typescript-app-template -- . ':!src/lib/init-project.ts' ':!.github/workflows/ci.yml'; then
+          if git grep -n -I -F typescript-app-template -- . ':!src/lib/init-project.ts' ':!.github/workflows/ci.yml' ':!src/setup/'; then
             echo "::error::The Template name is still present. Run 'pnpm init:project <name>' and commit the result."
             exit 1
           fi

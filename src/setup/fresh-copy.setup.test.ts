@@ -22,9 +22,9 @@ type Run = {
 };
 
 // References to infrastructure a Static App removes: the database, the health check, Docker,
-// GHCR and Releases. Docs and workflows are not scanned yet.
+// GHCR and Releases. Scanned in code, config, docs, workflows and agent files alike.
 const REMOVED_INFRASTRUCTURE =
-  /drizzle|sqlite|DATABASE_PATH|databasePath|api\/health|health\.ts|pnpm health|instrumentation|migrat|docker|compose\.yaml|secrets\.op|op:\/\/|check-container|check:container|ghcr|release-plan|prune-images|e2e\.db|features\/tasks/i;
+  /drizzle|sqlite|DATABASE_PATH|databasePath|api\/health|health\.ts|pnpm health|instrumentation|migrat|docker|compose\.yaml|secrets\.op|op:\/\/|check-container|check:container|ghcr|release-plan|prune-images|e2e\.db|features\/tasks|^\/data\/|integration test|test:integration|\.integration\.|releasing|release:(patch|minor|major)|release\.yml|publish job|publish:|removing-the-example/im;
 const REMOVED_DEPENDENCY = /drizzle|sqlite/;
 // The setup command stays in every App, and it names what a Static setup deletes.
 const SETUP_FILES = new Set([
@@ -33,9 +33,19 @@ const SETUP_FILES = new Set([
   "src/lib/init-project.test.ts",
   "src/lib/setup-choices.ts",
   "src/lib/setup-choices.test.ts",
+  // A machine-wide guard against pruning shared Docker state; it names Docker on purpose.
+  ".claude/hooks/check-bash.mjs",
+  ".claude/hooks/check-bash.test.ts",
 ]);
 // Source, scripts, config and env: every folder and root file a Static App runs or reads.
 const SCANNED = [
+  "README.md",
+  "AGENTS.md",
+  ".gitignore",
+  ".github",
+  ".claude",
+  "docs/agents",
+  "docs/development",
   "src",
   "scripts",
   "e2e",
@@ -81,6 +91,7 @@ const RUNS: Run[] = [
       expect(existsSync(join(app, "src/setup"))).toBe(false);
       expect(filesMatching(app, ".github", /deploy-pages/)).toEqual([]);
       expect(leftoverInfrastructure(app)).toEqual([]);
+      expect(unknownPnpmCommands(app)).toEqual([]);
       const dependencies = directDependencies(app);
       expect(dependencies.filter(([dep]) => REMOVED_DEPENDENCY.test(dep))).toEqual([]);
       expect(dependencies.filter(([, version]) => !/^\d+\.\d+\.\d+$/.test(version))).toEqual([]);
@@ -96,7 +107,8 @@ const RUNS: Run[] = [
   },
 ];
 
-// Files that keep the Template name on purpose; the CI leftover check excludes the same two.
+// Files that keep the Template name on purpose; the CI leftover check excludes the same two, and
+// the setup folder (the Static overlay's README, AGENTS.md and CI workflow carry the name).
 const KEEPS_OLD_NAME = ["src/lib/init-project.ts", ".github/workflows/ci.yml"];
 const SKIPPED_FOLDERS = new Set(["node_modules", ".next", ".next-e2e", "out", "test-results"]);
 
@@ -169,7 +181,7 @@ function treeOf(root: string): Record<string, string> {
 function filesWithOldName(root: string): string[] {
   return filesMatching(root, ".", new RegExp(TEMPLATE_NAME))
     .map((file) => relative(".", file))
-    .filter((file) => !KEEPS_OLD_NAME.includes(file));
+    .filter((file) => !KEEPS_OLD_NAME.includes(file) && !file.startsWith("src/setup/"));
 }
 
 /** Each scanned line, outside the setup command, that names removed infrastructure. */
@@ -183,6 +195,34 @@ function leftoverInfrastructure(app: string): string[] {
           REMOVED_INFRASTRUCTURE.test(text) ? [`${file}:${index + 1}: ${text.trim()}`] : [],
         ),
     );
+}
+
+// pnpm's own commands, which need no package.json script.
+const PNPM_COMMANDS = new Set([
+  "install",
+  "exec",
+  "dlx",
+  "add",
+  "remove",
+  "update",
+  "run",
+  // The Static `preview` script arrives with the static file server (#31). Delete this line once
+  // that merges, so the docs are held to package.json again.
+  "preview",
+]);
+const DOCUMENTED = ["README.md", "AGENTS.md", "docs/agents", "docs/development"];
+
+/** Each `pnpm <name>` in the docs that is neither a package.json script nor a pnpm command. */
+function unknownPnpmCommands(app: string): string[] {
+  const { scripts } = z
+    .object({ scripts: z.record(z.string(), z.string()) })
+    .parse(JSON.parse(readFileSync(join(app, "package.json"), "utf8")));
+  return DOCUMENTED.flatMap((path) => filesMatching(app, path, /pnpm [a-z]/)).flatMap((file) =>
+    [...readFileSync(join(app, file), "utf8").matchAll(/(?:`|^)pnpm ([a-z][\w:-]*)/gm)]
+      .map((match) => match[1] ?? "")
+      .filter((name) => !(name in scripts) && !PNPM_COMMANDS.has(name))
+      .map((name) => `${file}: pnpm ${name}`),
+  );
 }
 
 const packageJson = z.object({
