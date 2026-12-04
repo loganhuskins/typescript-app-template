@@ -33,10 +33,10 @@ Only PRs into `main` need a label. In `/implement-spec`, label the integration P
 1. `scripts/release-plan.ts` reads the version tags and the labels on every PR merged since the latest one. The highest label wins; none means no Release. Two `release:*` labels on one PR fail the job: leave one, then re-run the job.
 2. The next version bumps the latest `vX.Y.Z` tag. While on 0.x, `release:major` bumps minor; cut `1.0.0` by hand when the App is stable.
 3. The image is built and pushed as `sha-<short>`, plus `1.2.3`, `1.2` and `1` for a Release. There is never a `latest`.
-4. For a Release, `gh release create v1.2.3 --generate-notes` makes the tag and the GitHub Release from the merged PR titles. It runs after the push, so a failed build never leaves a tag without an image.
+4. For a Release, `gh release create v1.2.3 --generate-notes` makes the tag and the GitHub Release, with notes from the PR titles since the previous tag. It runs after the push, so a failed build never leaves a tag without an image.
 5. Old images are deleted (below). A failed cleanup fails the job.
 
-Runs on `main` queue and never cancel each other, so two merges cannot compute the same version. A queued run that a newer push replaces loses nothing: the next run still reads every PR since the latest tag.
+Runs on `main` queue and never cancel each other, so two merges cannot compute the same version. A queued run that a newer push replaces loses nothing: the next run still reads every PR since the latest tag. The one loss is a manual tag push: if its run is still waiting when a newer merge queues behind it, GitHub cancels it, and you re-run it from the Actions tab.
 
 The workflow uses `GITHUB_TOKEN` only: `contents: write` for the tag and Release, `packages: write` for the image and cleanup. It never names the owner or repository; the image is `ghcr.io/<owner>/<repo>`, from `github.repository` lowercased. Tags pushed with `GITHUB_TOKEN` do not start other workflows, which is why one job tags and publishes. `package.json`'s `version` stays `0.0.0`; the git tag is the version.
 
