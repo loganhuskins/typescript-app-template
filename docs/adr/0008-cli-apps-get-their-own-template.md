@@ -4,7 +4,7 @@ A command-line app does not become a third Profile. It starts from a separate re
 
 The two templates share tooling rather than code: the format and lint configs, the TypeScript base config, the Node and pnpm pins, the agent definitions and hooks, the agent docs, the worktree scripts and the analysis config. This Template is the source of truth for those files. The CLI template lists the shared paths in a manifest, copies them from this Template at a recorded commit, and has a scheduled CI job that fails when a copy differs from this Template's `main`. The same job compares the pinned versions of the dependencies both templates use.
 
-We chose copying over a published config package because a package covers only lint and TypeScript config, not agents, hooks, scripts or docs, and it would give every generated App a lasting dependency on a private package, against ADR 0005. We chose it over a fork that merges `main` because every web-only change here would become a merge conflict there.
+We chose copying over a published config package because a package covers only lint and TypeScript config, not agents, hooks, scripts or docs, and it would give every generated App a lasting dependency on a package outside its own repository, against ADR 0005. We chose it over a fork that merges `main` because every web-only change here would become a merge conflict there.
 
 ## Consequences
 

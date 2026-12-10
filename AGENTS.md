@@ -1,6 +1,6 @@
 # typescript-app-template
 
-The Template: a private starting point for self-hosted TypeScript web apps (see `GLOSSARY.md` for terms such as Template, App, Example feature, Task). One Next.js App Router app, its code in `src/`. Decisions live in `docs/adr/`.
+The Template: a public starting point for self-hosted TypeScript web apps (see `GLOSSARY.md` for terms such as Template, App, Example feature, Task). One Next.js App Router app, its code in `src/`. Decisions live in `docs/adr/`.
 
 ## Stack
 

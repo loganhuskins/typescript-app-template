@@ -1,6 +1,6 @@
 # TypeScript App Template
 
-A private starting point for independent, self-hosted TypeScript web apps. This repo is the Template; each new project is an App generated from it.
+A public starting point for independent, self-hosted TypeScript web apps. This repo is the Template; each new project is an App generated from it.
 
 ## Language
 
