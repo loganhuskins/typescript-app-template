@@ -59,4 +59,4 @@ Pin only a Release in an external compose file, by tag or digest (see `docker.md
 
 ## The package
 
-The package is created private and linked to the repository, so it inherits the repository's access. Never make it public. Pulling it needs a login: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin` with a token that has `read:packages`.
+The package is created private and linked to the repository. Its visibility is its own setting and does not follow the repository's: the Template is public and its image is still private, and making an App's repository public does not expose its image. Never make the package public. Pulling it needs a login: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin` with a token that has `read:packages`.
