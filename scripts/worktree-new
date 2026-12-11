@@ -29,16 +29,13 @@ if [[ -f .worktreeinclude ]]; then
     done
 fi
 
-# Give the worktree its own fixed dev and e2e ports (derived from its path) in .env.local,
-# replacing any PORT or E2E_PORT copied from the Integration checkout. The Integration checkout keeps 3000.
-touch "$path/.env.local"
-{ grep -Ev '^(PORT|E2E_PORT)=' "$path/.env.local" || true; node "$path/scripts/worktree-ports.ts" "$path"; } >"$path/.env.local.tmp"
-mv "$path/.env.local.tmp" "$path/.env.local"
-
-# Install dependencies and the Playwright browser. If the install fails, the doctor names the broken tool.
+# Install dependencies, then run this repo's own setup steps when it has any (scripts/worktree-new-repo).
+# If either fails, the doctor names the broken tool.
 cd "$path"
 pnpm install --frozen-lockfile >&2 || { scripts/doctor >&2; exit 1; }
-pnpm exec playwright install chromium >&2 || { scripts/doctor >&2; exit 1; }
+if [[ -f scripts/worktree-new-repo ]]; then
+  bash scripts/worktree-new-repo >&2 || { scripts/doctor >&2; exit 1; }
+fi
 
 # Check the machine. The path is printed either way; a failed check makes the exit status non-zero.
 # The worktree stays in place; fix the machine and rerun scripts/doctor there.

@@ -72,51 +72,16 @@ check_pnpm() {
   pass "pnpm $actual"
 }
 
-check_docker() {
-  if ! command -v docker >/dev/null; then
-    fail "docker is not installed" "install Docker Desktop or Docker Engine with Compose"
-    return
-  fi
-  if ! docker info >/dev/null 2>&1; then
-    fail "docker is installed but its daemon is not running" "start Docker Desktop or the Docker daemon"
-    return
-  fi
-  pass "docker $(docker version --format '{{.Server.Version}}' 2>/dev/null)"
-}
-
-# Playwright prints where it keeps each browser that 'install chromium' installs.
-# A browser is installed when its folder holds the INSTALLATION_COMPLETE marker.
-check_playwright() {
-  if [[ "$pnpm_ok" != true ]]; then
-    fail "Playwright Chromium not checked, because pnpm failed" "fix pnpm, then run scripts/doctor again"
-    return
-  fi
-  if [[ ! -d node_modules/@playwright/test ]]; then
-    fail "@playwright/test is not installed" "run 'pnpm install --frozen-lockfile'"
-    return
-  fi
-  local locations missing=""
-  locations="$(pnpm exec playwright install --dry-run chromium 2>&1 | sed -n 's/^ *Install location: *//p')"
-  if [[ -z "$locations" ]]; then
-    fail "Playwright did not report its browser folders" "run 'pnpm exec playwright install --dry-run chromium' and read its error"
-    return
-  fi
-  while IFS= read -r dir; do
-    [[ -f "$dir/INSTALLATION_COMPLETE" ]] && continue
-    missing="$missing $(basename "$dir")"
-  done <<<"$locations"
-  if [[ -n "$missing" ]]; then
-    fail "Playwright browsers are missing:$missing" "run 'pnpm exec playwright install chromium'"
-    return
-  fi
-  pass "Playwright Chromium $(echo "$locations" | head -n 1 | sed 's/.*-//')"
-}
-
 check_mise
 check_node
 check_pnpm
-check_docker
-check_playwright
+
+# This repo's own checks, when it has any: scripts/doctor-repo is sourced, so it can call pass and
+# fail and read pnpm_ok.
+if [[ -f scripts/doctor-repo ]]; then
+  # shellcheck source=/dev/null
+  source scripts/doctor-repo
+fi
 
 if [[ "$failures" -gt 0 ]]; then
   echo "$failures check(s) failed."

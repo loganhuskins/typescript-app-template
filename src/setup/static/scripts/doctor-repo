@@ -1,0 +1,32 @@
+# This repo's own machine checks. Sourced by scripts/doctor after its mise, node and pnpm checks;
+# not run on its own. Call pass or fail for each check; pnpm_ok is true when pnpm passed.
+
+# Playwright prints where it keeps each browser that 'install chromium' installs.
+# A browser is installed when its folder holds the INSTALLATION_COMPLETE marker.
+check_playwright() {
+  if [[ "$pnpm_ok" != true ]]; then
+    fail "Playwright Chromium not checked, because pnpm failed" "fix pnpm, then run scripts/doctor again"
+    return
+  fi
+  if [[ ! -d node_modules/@playwright/test ]]; then
+    fail "@playwright/test is not installed" "run 'pnpm install --frozen-lockfile'"
+    return
+  fi
+  local locations missing=""
+  locations="$(pnpm exec playwright install --dry-run chromium 2>&1 | sed -n 's/^ *Install location: *//p')"
+  if [[ -z "$locations" ]]; then
+    fail "Playwright did not report its browser folders" "run 'pnpm exec playwright install --dry-run chromium' and read its error"
+    return
+  fi
+  while IFS= read -r dir; do
+    [[ -f "$dir/INSTALLATION_COMPLETE" ]] && continue
+    missing="$missing $(basename "$dir")"
+  done <<<"$locations"
+  if [[ -n "$missing" ]]; then
+    fail "Playwright browsers are missing:$missing" "run 'pnpm exec playwright install chromium'"
+    return
+  fi
+  pass "Playwright Chromium $(echo "$locations" | head -n 1 | sed 's/.*-//')"
+}
+
+check_playwright

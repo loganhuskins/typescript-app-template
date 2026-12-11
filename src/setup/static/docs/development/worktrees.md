@@ -14,8 +14,8 @@ This makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `o
 The script then:
 
 - copies the gitignored files listed in `.worktreeinclude` (`.env`, `.env.local`),
-- writes `PORT` and `E2E_PORT` to the worktree's `.env.local`, replacing any copied from the Integration checkout,
-- installs dependencies with pnpm and the Playwright Chromium browser, and
+- installs dependencies with pnpm,
+- runs `scripts/worktree-new-repo`, this repo's own steps: it writes `PORT` and `E2E_PORT` to the worktree's `.env.local`, replacing any copied from the Integration checkout, and installs the Playwright Chromium browser, and
 - runs `scripts/doctor`, which prints the fix for each failed machine check. The worktree stays in place when a check fails; fix the machine and rerun `scripts/doctor` in it.
 
 ## Isolation

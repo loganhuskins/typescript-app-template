@@ -9,7 +9,7 @@
 // `echo` argument or a commit message do not match.
 const START = String.raw`(?:^|[;&|(\n])\s*`;
 // A pkill pattern that is one bare word (`node`) matches every such process on the machine.
-// A quoted pattern (`"next dev --port 3412"`) names one.
+// A quoted pattern (`"vitest --project unit"`) names one.
 const BARE_PATTERN = String.raw`[^\s"'\-;&|]+\s*(?:$|[;&|\n])`;
 
 const rules = [
@@ -25,7 +25,7 @@ const rules = [
     ),
     reason:
       "pkill -f with a bare word kills that process in every worktree. " +
-      'Kill your own by PID (kill <pid>) or match your own command line, e.g. pkill -f "next dev --port <your port>".',
+      'Kill your own by PID (kill <pid>) or match your own full command line in quotes: pkill -f "<command and its arguments>".',
   },
 ];
 

@@ -101,6 +101,11 @@ const RUNS: Run[] = [
       expect(pagesMentions(app)).toEqual([]);
       expect(readFileSync(join(app, "out/index.html"), "utf8")).toContain('"/_next/');
       expect(leftoverInfrastructure(app)).toEqual([]);
+      // The overlay replaces only the repo's own checks, so the shared doctor is the Template's.
+      expect(readFileSync(join(app, "scripts/doctor"), "utf8")).toBe(
+        readFileSync("scripts/doctor", "utf8"),
+      );
+      expect(readFileSync(join(app, "scripts/doctor-repo"), "utf8")).not.toMatch(/docker/i);
       expect(unknownPnpmCommands(app)).toEqual([]);
       const dependencies = directDependencies(app);
       expect(dependencies.filter(([dep]) => REMOVED_DEPENDENCY.test(dep))).toEqual([]);

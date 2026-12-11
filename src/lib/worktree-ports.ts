@@ -17,7 +17,7 @@ function hash(input: string): number {
 /**
  * A dev port and an e2e port for a worktree, fixed for its path (pass the absolute path).
  * Both fall in 3100-3999 and always differ. Two paths can still hash to the same port;
- * `scripts/worktree-new` writes the result to `.env.local`, so a clash is fixed by editing it.
+ * `scripts/worktree-new-repo` writes the result to `.env.local`, so a clash is fixed by editing it.
  */
 export function deriveWorktreePorts(worktreePath: string): WorktreePorts {
   const offset = hash(worktreePath) % HALF;

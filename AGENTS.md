@@ -12,12 +12,12 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - Prefer the simplest working solution. No speculative abstractions.
 - Verify behaviour with evidence (a test, a command's output, the running app) before claiming work is done.
 - For complex tasks use separate implement, review and verify agents rather than one agent marking its own work.
-- Follow `docs/development/coding-standards.md`.
+- Follow `docs/development/coding-standards.md` and `docs/development/coding-standards-repo.md`.
 
 ## Scripts
 
-- Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine and prints the fix for each failure. Run it first when node, pnpm, Docker or Playwright misbehaves. It is a shell script because pnpm may be the broken tool.
-- `pnpm check` while working, `pnpm check:full` before opening a PR. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
+- Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine and prints the fix for each failure. Run it first when node, pnpm, Docker or Playwright misbehaves. It is a shell script because pnpm may be the broken tool. Its mise, Node and pnpm checks are in `scripts/doctor`; the rest are in `scripts/doctor-repo`, which it sources.
+- `pnpm check` while working, `pnpm check:full` before opening a PR, plus `pnpm check:container` when a file in `deploy/` changes. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`, `db:*`.
 - Run tools through their scripts, which carry the config paths (`config/`).
 - Env is parsed only in `src/lib/env.ts`; `.env.example` lists every variable, and the scripts load an optional `.env.local`. The e2e server uses `E2E_PORT` and `data/e2e.db`, apart from `pnpm dev`.
@@ -28,11 +28,29 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 ## Code organisation
 
 - The root holds only files a tool requires there. A new tool config goes in `config/` when its CLI accepts a path; editor-discovered configs (`.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `playwright.config.ts`) stay at the root.
+- The root `.oxlintrc.json` and `tsconfig.json` extend `config/oxlint.base.json` and `config/tsconfig.base.json`. A rule or compiler option every TypeScript repo wants goes in the base; one only a web app wants goes in the root file. Neither tool inherits everything: the root `.oxlintrc.json` states `env` and `ignorePatterns` in full, and the root `tsconfig.json` states `lib`, `paths`, `include` and `exclude` in full.
 - `src/` holds the App code, `config/` holds tool config (`drizzle.config.ts`, `.fallowrc.json`, `ast-grep/`), and `deploy/` holds the image and compose files.
 - `src/app/` routes and layouts (Server Components by default; Client Components only for interaction).
 - `src/components/ui/` shadcn/ui components; `src/lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
 - `src/features/tasks/` is the Example feature: `task-input.ts` (Zod schema), `task-store.ts` (the only module touching the `tasks` table), `actions.ts` (Server Actions for create, edit, status change and delete; the store returns an explicit `not-found` result for a missing Task), and its components (`task-row.tsx` is the per-Task client component; `task-feedback.tsx` is the live region that reports outcomes). Its table is in `src/lib/schema.ts`; the migrations are in `drizzle/`.
+
+## Shared paths
+
+`typescript-cli-template` copies the paths below from this Template unchanged and fails its CI when a copy differs from `main` here (ADR 0008). So a shared path holds nothing specific to web apps: it never names Next.js, React, Tailwind, shadcn/ui, Playwright, Drizzle, SQLite, Docker or a port. Web content goes in the file of this Template's own beside it. The one exception is the Docker prune rule in `.claude/hooks/check-bash.mjs` and its test, which guards a machine-wide resource.
+
+| Shared path                                                     | This Template's own part                                  |
+| --------------------------------------------------------------- | --------------------------------------------------------- |
+| `config/oxlint.base.json`                                       | `.oxlintrc.json`                                          |
+| `config/tsconfig.base.json`                                     | `tsconfig.json`                                           |
+| `scripts/doctor`                                                | `scripts/doctor-repo` (sourced when present)              |
+| `scripts/worktree-new`                                          | `scripts/worktree-new-repo` (run when present)            |
+| `docs/development/coding-standards.md`                          | `docs/development/coding-standards-repo.md`               |
+| `docs/agents/` (every file)                                     | `AGENTS.md`, which names the extra gate and the PR labels |
+| `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`    | none                                                      |
+| `mise.toml`, `.worktreeinclude`, `config/ast-grep/sgconfig.yml` | none                                                      |
+
+Not shared, so the CLI Template keeps its own: `.oxfmtrc.json` (Oxfmt has no `extends`), `.gitignore` (git has no include; the block above its "Web app only" marker is the part to keep in step by hand), `config/.fallowrc.json` (its entries and ignores are this Template's files and web dependencies), `config/ast-grep/rules/` (the glossary rule holds this Template's own terms), and `docs/development/worktrees.md` and `docs/development/analysis.md` (mostly web content). The Static overlay (`src/setup/static/`) never replaces a shared path; it replaces the Template's own part instead.
 
 ## Database and migrations
 
@@ -68,7 +86,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
 
-- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, writes its fixed `PORT`/`E2E_PORT` to `.env.local`, installs dependencies and the Playwright browser, and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
+- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, installs dependencies, runs `scripts/worktree-new-repo` (which writes the worktree's fixed `PORT`/`E2E_PORT` to `.env.local` and installs the Playwright browser), and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`. Decide whether it is a Release and label it yourself, per `docs/development/releasing.md`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
 - **Implementing** one issue with `/implement`: first run `scripts/worktree-new <issue> <slug>` and work inside that worktree, even though the skill says to commit to the current branch. Then follow the steps in `docs/agents/delegation.md` ("A single issue").
@@ -82,7 +100,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 
 - `docs/development/docker.md`: the production image, `deploy/compose.yaml` (`migrate` then `app`), SQLite backup and restore, 1Password secrets, pinning a published image. Image contents: `deploy/Dockerfile` and `deploy/Dockerfile.dockerignore` (the build context is the repo root); run the e2e suite against it with `E2E_BASE_URL`.
 - `docs/development/releasing.md`: `release:*` PR labels, what the `publish` job does, manual tags and image retention (`.github/workflows/release.yml`; private, `GITHUB_TOKEN` only; never name the owner or repo in workflows).
-- `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
+- `docs/development/coding-standards.md` and `coding-standards-repo.md`: the coding standards `/code-review` checks against; the second holds the web-only ones.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.
 - `docs/adr/`: architecture decisions.
