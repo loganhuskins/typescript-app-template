@@ -12,11 +12,11 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - Prefer the simplest working solution. No speculative abstractions.
 - Verify behaviour with evidence (a test, a command's output, the running app) before claiming work is done.
 - For complex tasks use separate implement, review and verify agents rather than one agent marking its own work.
-- Follow `docs/development/coding-standards.md`.
+- Follow `docs/development/coding-standards.md` and `docs/development/coding-standards-repo.md`.
 
 ## Scripts
 
-- Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine and prints the fix for each failure. Run it first when node, pnpm or Playwright misbehaves. It is a shell script because pnpm may be the broken tool.
+- Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine and prints the fix for each failure. Run it first when node, pnpm or Playwright misbehaves. It is a shell script because pnpm may be the broken tool. Its mise, Node and pnpm checks are in `scripts/doctor`; the rest are in `scripts/doctor-repo`, which it sources.
 - `pnpm check` while working, `pnpm check:full` before opening a PR. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
 - `pnpm build` writes the static export to `out/`; `pnpm preview` serves it on `PORT` with the static file server, as a host would; run it after `pnpm build`. `pnpm test:e2e` builds a fresh export and runs the browser tests against it with the same server, so no Next.js server runs.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`.
@@ -28,6 +28,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 ## Code organisation
 
 - The root holds only files a tool requires there. A new tool config goes in `config/` when its CLI accepts a path; editor-discovered configs (`.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `playwright.config.ts`) stay at the root.
+- The root `.oxlintrc.json` and `tsconfig.json` extend `config/oxlint.base.json` and `config/tsconfig.base.json`. A rule or compiler option every TypeScript repo wants goes in the base; one only a web app wants goes in the root file. Neither tool inherits everything: the root `.oxlintrc.json` states `env` and `ignorePatterns` in full, and the root `tsconfig.json` states `lib`, `paths`, `include` and `exclude` in full.
 - `src/` holds the App code and `config/` holds tool config (`.fallowrc.json`, `ast-grep/`).
 - `src/app/` routes and layouts. Every page is prerendered at build time, so a route needs no server: no route handlers, Server Actions or dynamic rendering. Server Components by default; Client Components only for interaction (`counter.tsx`).
 - `src/components/ui/` shadcn/ui components; `src/lib/` shared helpers.
@@ -61,7 +62,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
 
-- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, writes its fixed `PORT`/`E2E_PORT` to `.env.local`, installs dependencies and the Playwright browser, and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
+- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, installs dependencies, runs `scripts/worktree-new-repo` (which writes the worktree's fixed `PORT`/`E2E_PORT` to `.env.local` and installs the Playwright browser), and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
 - **Finish**: push the branch and open a PR whose body says `Closes #<issue>`.
 - **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
 - **Implementing** one issue with `/implement`: first run `scripts/worktree-new <issue> <slug>` and work inside that worktree, even though the skill says to commit to the current branch. Then follow the steps in `docs/agents/delegation.md` ("A single issue").
@@ -73,7 +74,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 
 ## More detail
 
-- `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
+- `docs/development/coding-standards.md` and `coding-standards-repo.md`: the coding standards `/code-review` checks against; the second holds the web-only ones.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.
 - `docs/adr/`: architecture decisions.

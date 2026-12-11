@@ -17,7 +17,7 @@ The one allowed override is `model: "opus"` on `implementer`, for a ticket too h
 
 ## Worktrees and branches
 
-Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code picks the worktree's folder, and it is not always under `.claude/worktrees/`: it can be a sibling folder, `../<repo>.agent-<id>`, next to the Integration checkout. Find yours with `git rev-parse --show-toplevel`, never assume the path. The worktree may lack `node_modules`, the Playwright browser and the files in `.worktreeinclude`, so run `pnpm install --frozen-lockfile`, `pnpm exec playwright install chromium` and `scripts/doctor` first. Each implementer pushes its work to a branch named `<issue>-<slug>`.
+Implementers are Agent calls with `isolation: "worktree"`, run in the background. Claude Code picks the worktree's folder, and it is not always under `.claude/worktrees/`: it can be a sibling folder, `../<repo>.agent-<id>`, next to the Integration checkout. Find yours with `git rev-parse --show-toplevel`, never assume the path. The worktree may lack `node_modules`, the files in `.worktreeinclude` and whatever the repo's own setup steps provide, so run `pnpm install --frozen-lockfile`, `scripts/worktree-new-repo` when the repo has one, and `scripts/doctor` first. Each implementer pushes its work to a branch named `<issue>-<slug>`.
 
 ## A single issue
 
@@ -32,9 +32,9 @@ Implementers are Agent calls with `isolation: "worktree"`, run in the background
 
 The integration branch lives in its own worktree, `.claude/worktrees/<spec>-integration`, and the Integration checkout stays on `main`. The merger works there.
 
-The gate is `pnpm check:full` exiting 0, plus `pnpm check:container` when a file in `deploy/` changes. Implementers run it before pushing; the merger runs it before pushing the integration branch. Evidence of each acceptance criterion goes in a comment on its ticket.
+The gate is `pnpm check:full` exiting 0, plus any further check `AGENTS.md` names under "Scripts". Implementers run it before pushing; the merger runs it before pushing the integration branch. Evidence of each acceptance criterion goes in a comment on its ticket.
 
-Machine-wide commands are shared by every worktree, so the `PreToolUse` Bash hook (`.claude/hooks/check-bash.mjs`) denies `docker builder|system|volume prune` and `pkill -f <bare word>`. Remove what you created (`docker rm`, `docker compose down`) and kill by PID.
+Machine-wide commands are shared by every worktree, so the `PreToolUse` Bash hook (`.claude/hooks/check-bash.mjs`) denies the ones that would reach into other worktrees, such as `pkill -f <bare word>`; the hook file lists them. Remove only what you created and kill by PID.
 
 ## Pushing
 
@@ -42,4 +42,4 @@ Each implementer pushes its branch (`git push -u origin HEAD:<issue>-<slug>`) be
 
 ## Closing work
 
-This repo closes work through PRs, so always open the draft PR from the integration branch (step 3 of `/implement-spec`). Its body says `Closes #<n>` for the spec and every ticket, so merging it closes them all. Give that PR its `release:*` label, or none, per `docs/development/releasing.md`; the ticket PRs need none.
+This repo closes work through PRs, so always open the draft PR from the integration branch (step 3 of `/implement-spec`). Its body says `Closes #<n>` for the spec and every ticket, so merging it closes them all. Finish that PR as `AGENTS.md` says under "Worktrees", labels included; the ticket PRs need no label.

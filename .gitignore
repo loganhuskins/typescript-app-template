@@ -1,10 +1,6 @@
 node_modules/
 dist/
 coverage/
-.next/
-.next-e2e/
-out/
-next-env.d.ts
 *.tsbuildinfo
 
 # Environment and credentials
@@ -14,6 +10,18 @@ next-env.d.ts
 *.pem
 *.key
 credentials*.json
+
+# Feature worktrees (see AGENTS.md#worktrees)
+.claude/worktrees/
+
+# Web app only. Everything above this line is the block typescript-cli-template keeps in step by
+# hand; add an entry below it when only a web app needs it.
+
+# Next.js build output and generated types
+.next/
+.next-e2e/
+out/
+next-env.d.ts
 
 # Runtime data and SQLite files
 /data/
@@ -29,6 +37,3 @@ credentials*.json
 /playwright-report/
 /blob-report/
 /playwright/.cache/
-
-# Feature worktrees (see AGENTS.md#worktrees)
-.claude/worktrees/

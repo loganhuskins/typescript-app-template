@@ -39,9 +39,9 @@ describe("check-bash hook", () => {
     "cd app && docker system prune -f",
     "pnpm test; docker volume prune",
     "pkill -f node",
-    "pkill -f next",
+    "pkill -f tsc",
     "pkill -9 -f vitest",
-    "pkill --full playwright",
+    "pkill --full oxlint",
   ])("denies %s", (command) => {
     expect(denied(command)).toBe(true);
   });
@@ -57,7 +57,7 @@ describe("check-bash hook", () => {
     "docker system df",
     "kill 12345",
     "kill -9 12345",
-    'pkill -f "next dev --port 3412"',
+    'pkill -f "vitest --project unit"',
     "pkill node-for-this-worktree",
     "echo docker system prune",
     "git commit -m 'docker builder prune is banned'",

@@ -1,8 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "react", "jsx-a11y", "nextjs"],
-  "categories": { "correctness": "error", "suspicious": "warn" },
-  "options": { "typeAware": true },
+  // The base holds the plugins, categories, options and rules every repo shares. Oxlint does not
+  // inherit `env` or `ignorePatterns` through `extends`, so this file states both in full.
+  "extends": ["./config/oxlint.base.json"],
+  "plugins": ["react", "jsx-a11y", "nextjs"],
   "env": { "browser": true, "node": true },
   "ignorePatterns": [
     ".next/**",
@@ -22,23 +23,7 @@
     "react/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "error",
     "react/display-name": "error",
-    "react/no-unescaped-entities": "error",
-    "import/no-anonymous-default-export": "error",
-    "typescript/no-explicit-any": "error",
-    "typescript/no-namespace": "error",
-    "typescript/no-empty-object-type": "error",
-    "typescript/no-misused-promises": "error",
-    "typescript/no-unsafe-argument": "error",
-    "typescript/no-unsafe-assignment": "error",
-    "typescript/no-unsafe-call": "error",
-    "typescript/no-unsafe-member-access": "error",
-    "typescript/no-unsafe-return": "error",
-    "typescript/require-await": "error",
-    "typescript/only-throw-error": "error",
-    "typescript/restrict-plus-operands": "error",
-    "typescript/no-deprecated": "error",
-    "import/no-unassigned-import": "off",
-    "unicorn/no-unnecessary-await": "off"
+    "react/no-unescaped-entities": "error"
   },
   "overrides": [
     {
