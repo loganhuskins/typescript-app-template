@@ -4,8 +4,8 @@
 
 ## Types
 
-- Model the domain with explicit types. Name them in the Template's vocabulary (`GLOSSARY.md`), not `Data` or `Item`.
-- Model states that exclude each other as a discriminated union, not a bag of optional fields. A Task is `open` or `done`; represent that, not two booleans.
+- Model the domain with explicit types. Name them in the repo's vocabulary (`GLOSSARY.md`), not `Data` or `Item`.
+- Model states that exclude each other as a discriminated union, not a bag of optional fields. Something that is either `open` or `done` is one union of two states, not two booleans.
 - Return expected failures as a discriminated-union result (`{ ok: true, ... } | { ok: false, ... }`) instead of throwing. Throw only for bugs.
 - Handle every union exhaustively. End a `switch` with a `default` that assigns the value to `never`, so adding a variant breaks the build.
 - `config/tsconfig.base.json` has every strict flag on, including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Do not relax one without recording why.

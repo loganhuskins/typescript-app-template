@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 # Give the worktree its own fixed dev and e2e ports (derived from its path) in .env.local,
 # replacing any PORT or E2E_PORT copied from the Integration checkout. The Integration checkout keeps 3000.
 touch .env.local
-{ grep -Ev '^(PORT|E2E_PORT)=' .env.local || true; node scripts/worktree-ports.ts "$PWD"; } >.env.local.tmp
+{ grep -Ev '^(PORT|E2E_PORT)=' .env.local || true; node scripts/worktree-ports.ts "$(pwd -P)"; } >.env.local.tmp
 mv .env.local.tmp .env.local
 
 pnpm exec playwright install chromium

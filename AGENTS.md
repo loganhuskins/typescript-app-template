@@ -50,7 +50,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 | `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`    | none                                                      |
 | `mise.toml`, `.worktreeinclude`, `config/ast-grep/sgconfig.yml` | none                                                      |
 
-Not shared, so the CLI Template keeps its own: `.oxfmtrc.json` (Oxfmt has no `extends`), `.gitignore` (git has no include; the block above its "Web app only" marker is the part to keep in step by hand), `config/.fallowrc.json`, `config/ast-grep/rules/`, `docs/development/worktrees.md` and `docs/development/analysis.md`. The Static overlay (`src/setup/static/`) never replaces a shared path; it replaces the Template's own part instead.
+Not shared, so the CLI Template keeps its own: `.oxfmtrc.json` (Oxfmt has no `extends`), `.gitignore` (git has no include; the block above its "Web app only" marker is the part to keep in step by hand), `config/.fallowrc.json` (its entries and ignores are this Template's files and web dependencies), `config/ast-grep/rules/` (the glossary rule holds this Template's own terms), and `docs/development/worktrees.md` and `docs/development/analysis.md` (mostly web content). The Static overlay (`src/setup/static/`) never replaces a shared path; it replaces the Template's own part instead.
 
 ## Database and migrations
 
